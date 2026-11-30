@@ -53,6 +53,7 @@ def main() -> int:
     ap.add_argument("--start", default="2016-01-01", help="全市场日线自 2016-01-04 起（2015-12 仅 6 只）")
     ap.add_argument("--end", default=None)
     ap.add_argument("--out", type=Path, default=REPO_ROOT / "data" / "cache" / "cn")
+    ap.add_argument("--report", type=Path, default=REPO_ROOT / "reports" / "cn_ew_index_build.md")
     ap.add_argument("--from-cache", action="store_true", help="reuse <out>/*.parquet instead of querying the DB")
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -100,7 +101,8 @@ def main() -> int:
                      f"{n['total_return']:+.1%} | {n['max_drawdown']:.1%} | {n['calmar']:.2f} | {n['sharpe']:.2f} | {turn:.1f}x |")
     yr = bm["ret_net"].groupby(bm.index.year).apply(lambda r: (1 + r).prod() - 1)
     lines += ["", "## BM 逐年净收益", "", "| 年 | 净收益 |", "|---|---:|"] + [f"| {y} | {v:+.1%} |" for y, v in yr.items()]
-    rep = REPO_ROOT / "reports" / "cn_ew_index_build.md"
+    rep = args.report
+    rep.parent.mkdir(parents=True, exist_ok=True)
     rep.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
     print(f"\nwrote {args.out}/ and {rep}")

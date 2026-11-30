@@ -1,0 +1,142 @@
+{
+  "window": {
+    "start": "2022-11-17",
+    "end": "2024-11-15"
+  },
+  "portfolio": {
+    "total_return": -0.12097933102335334,
+    "max_drawdown": -0.26464540961879757,
+    "net_profit": -120979.33102335213,
+    "total_cost": 18142.668917829742,
+    "gross_return_before_cost": -0.10242380057813871,
+    "net_return": -0.12097933102334091,
+    "compounded_cost_drag": 0.018555530445202195,
+    "average_cash": 0.3607791332899288,
+    "turnover_per_year": 3.3323147573658374
+  },
+  "positions": {
+    "total": 70,
+    "closed": 60,
+    "open": 10,
+    "winners": 15,
+    "losers": 45,
+    "win_rate": 0.25,
+    "avg_net_ret": -0.048656750472120126,
+    "median_net_ret": -0.08241917303562625,
+    "avg_winner_ret": 0.13768111385189874,
+    "avg_loser_ret": -0.11076937191345972,
+    "winner_pnl": 178373.30379856628,
+    "loser_pnl": -445593.7563181597,
+    "closed_net_pnl": -267220.45251959335,
+    "open_net_pnl": 146241.12149624116,
+    "open_unrealized_pnl": 133011.0529169242,
+    "open_share_of_total_profit": -1.2088107965154218
+  },
+  "paths": {
+    "closed": {
+      "count": 60,
+      "mfe_median": 0.07708944157988729,
+      "mae_median": -0.1402561822039155,
+      "end_price_return_median": -0.10617030028794744,
+      "peak_to_end_median": -0.1931825754714886,
+      "price_max_drawdown_median": -0.21869991025829477,
+      "holding_days_mean": 72.68333333333334,
+      "first_reduction_days_median": 13.0,
+      "first_reduction_net_ret_median": -0.0387139077417166
+    },
+    "winners": {
+      "count": 15,
+      "mfe_median": 0.42866063065875726,
+      "mae_median": -0.03278176709335001,
+      "end_price_return_median": 0.08117389946924769,
+      "peak_to_end_median": -0.21408209806157352,
+      "price_max_drawdown_median": -0.2353482663393679,
+      "holding_days_mean": 106.26666666666667,
+      "first_reduction_days_median": 24.0,
+      "first_reduction_net_ret_median": 0.0987635443544898
+    },
+    "losers": {
+      "count": 45,
+      "mfe_median": 0.05221518987341778,
+      "mae_median": -0.16645962732919262,
+      "end_price_return_median": -0.14802259887005642,
+      "peak_to_end_median": -0.17567567567567577,
+      "price_max_drawdown_median": -0.2033898305084747,
+      "holding_days_mean": 61.48888888888889,
+      "first_reduction_days_median": 10.0,
+      "first_reduction_net_ret_median": -0.058107410868587
+    },
+    "losers_never_above_entry": 5,
+    "losers_never_above_entry_share": 0.1111111111111111,
+    "losers_reached_5pct": 23,
+    "losers_reached_5pct_share": 0.5111111111111111,
+    "losers_reached_10pct": 8,
+    "losers_reached_10pct_share": 0.17777777777777778
+  },
+  "exits": {
+    "by_stage": [
+      {
+        "exit_stage": 1,
+        "events": 64,
+        "net_pnl": 1035.8158554711954,
+        "avg_net_ret": 0.003613439442817607,
+        "median_net_ret": -0.028712085287937998,
+        "avg_holding_days": 17.203125
+      },
+      {
+        "exit_stage": 2,
+        "events": 61,
+        "net_pnl": -82638.57231217837,
+        "avg_net_ret": -0.043500783913267824,
+        "median_net_ret": -0.0602013876097498,
+        "avg_holding_days": 38.14754098360656
+      },
+      {
+        "exit_stage": 3,
+        "events": 60,
+        "net_pnl": -172387.6274835692,
+        "avg_net_ret": -0.08537994287488089,
+        "median_net_ret": -0.1088484417103056,
+        "avg_holding_days": 72.68333333333334
+      }
+    ],
+    "stage3_events": 60,
+    "stage3_negative_share": 0.7833333333333333,
+    "stage3_avg_net_ret": -0.0853799428748809,
+    "stage3_net_pnl": -172387.62748356917
+  },
+  "entries": {
+    "all_momentum_median": 0.6903081871951853,
+    "all_bias_median": 0.3055547628718517,
+    "all_close_sma120_median": 0.3154673095842915,
+    "all_volatility_median": 0.40120923476134834,
+    "all_r2_median": 0.8236571413967109,
+    "winner_momentum_median": 0.6820580474934037,
+    "loser_momentum_median": 0.7296620775969962,
+    "winner_bias_median": 0.2839358570083543,
+    "loser_bias_median": 0.3268317395985054
+  },
+  "concentration": {
+    "top_position_id": "P000064",
+    "top_code": "603360",
+    "top_industry": "基础化工",
+    "top_net_pnl": 70906.30527425882,
+    "top_net_ret": 0.9366036356992784,
+    "net_without_top1": -191885.63629761094,
+    "net_without_top5": -311132.5752056929,
+    "top_two_industries": [
+      "基础化工",
+      "传媒"
+    ],
+    "top_two_industry_pnl": 103548.4641744199
+  },
+  "time": {
+    "positive_months": 14,
+    "months": 25,
+    "positive_month_share": 0.56,
+    "worst_month": "2024-01",
+    "worst_month_return": -0.0973936396957165,
+    "best_month": "2024-09",
+    "best_month_return": 0.1113640895792384
+  }
+}

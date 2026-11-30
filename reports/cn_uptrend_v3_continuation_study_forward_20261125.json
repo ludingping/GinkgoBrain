@@ -1,0 +1,52 @@
+{
+  "study": "v3_all_eligible_candidate_continuation",
+  "generated": "2026-11-26T14:47:04",
+  "parameters": {
+    "horizons": [
+      5,
+      20,
+      60
+    ],
+    "same_stock_separation": 20,
+    "continuation": "excess_ret_20 > 0 and mfe_20 >= 0.05",
+    "weak_market": "idx_gross < idx_sma60 and breadth20 < 0.45"
+  },
+  "gate_descriptive_support_all_windows": false,
+  "industry_snapshot_dates": [
+    "2026-09-23"
+  ],
+  "windows": {
+    "forward": {
+      "name": "forward",
+      "label": "新增向前窗口",
+      "start": "2026-09-21",
+      "end": "2026-11-25",
+      "positions_total": 1,
+      "flow": {
+        "raw_candidates": 708,
+        "entry_executable": 664,
+        "duplicate20": 607,
+        "events": 57,
+        "entry_block_suspension": 0,
+        "entry_block_limit_up": 0,
+        "entry_block_missing_open": 0,
+        "weak_days": 31,
+        "trading_days": 41,
+        "weak_raw_candidates": 595
+      },
+      "groups": {
+        "overall": "  group  events  ...  daily_continuation20  daily_excess20\n0   all      57  ...              0.651852        0.132258\n\n[1 rows x 24 columns]",
+        "market_gate": "   weak_market  events  ...  daily_continuation20  daily_excess20\n0        False      14  ...              0.777778        0.129078\n1         True      43  ...              0.400000        0.138617\n\n[2 rows x 24 columns]",
+        "market_state": "  market_state  events  ...  daily_continuation20  daily_excess20\n0       strong      10  ...              0.555556        0.120066\n1        mixed       4  ...              1.000000        0.138090\n2         weak      43  ...              0.400000        0.138617\n\n[3 rows x 24 columns]",
+        "industry_confirmation": "   industry_confirmed  events  ...  daily_continuation20  daily_excess20\n0                True      11  ...              0.666667        0.108736\n1               False      46  ...              0.583333        0.134030\n\n[2 rows x 24 columns]",
+        "industry": "   industry  events  ...  daily_continuation20  daily_excess20\n0      医药生物       4  ...                   0.5        0.040836\n1        钢铁       1  ...                   0.0       -0.049099\n2      轻工制造       2  ...                   0.5        0.094342\n3        银行      13  ...                   0.5        0.150863\n4      交通运输      10  ...                   0.5        0.120373\n5      社会服务       1  ...                   0.0       -0.070399\n6      电力设备       1  ...                   0.0       -0.013647\n7        煤炭       1  ...                   0.0       -0.003966\n8      公用事业       4  ...                   1.0        0.187430\n9      农林牧渔       4  ...                   NaN             NaN\n10     石油石化       2  ...                   NaN             NaN\n11     家用电器       1  ...                   NaN             NaN\n12     商贸零售       1  ...                   NaN             NaN\n13     国防军工       1  ...                   NaN             NaN\n14     食品饮料       4  ...                   NaN             NaN\n15     纺织服饰       1  ...                   NaN             NaN\n16       传媒       1  ...                   NaN             NaN\n17     机械设备       3  ...                   NaN             NaN\n18       通信       2  ...                   NaN             NaN\n\n[19 rows x 24 columns]",
+        "actual_entry": "   actual_v3_entry  events  ...  daily_continuation20  daily_excess20\n0            False      57  ...              0.651852        0.132258\n\n[1 rows x 24 columns]"
+      },
+      "charts": {
+        "market_continuation": "forward_market_continuation.png",
+        "excess20_distribution": "forward_excess20_distribution.png",
+        "daily_environment": "forward_daily_environment.png"
+      }
+    }
+  }
+}

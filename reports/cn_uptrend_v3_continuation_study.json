@@ -1,0 +1,84 @@
+{
+  "study": "v3_all_eligible_candidate_continuation",
+  "generated": "2026-11-25T17:44:59",
+  "parameters": {
+    "horizons": [
+      5,
+      20,
+      60
+    ],
+    "same_stock_separation": 20,
+    "continuation": "excess_ret_20 > 0 and mfe_20 >= 0.05",
+    "weak_market": "idx_gross < idx_sma60 and breadth20 < 0.45"
+  },
+  "gate_descriptive_support_both_windows": false,
+  "industry_snapshot_dates": [
+    "2026-09-23"
+  ],
+  "windows": {
+    "recent": {
+      "name": "recent",
+      "label": "原开发窗口",
+      "start": "2025-11-17",
+      "end": "2026-09-18",
+      "positions_total": 31,
+      "flow": {
+        "raw_candidates": 59194,
+        "entry_executable": 59003,
+        "duplicate20": 54600,
+        "events": 4403,
+        "entry_block_suspension": 84,
+        "entry_block_limit_up": 98,
+        "entry_block_missing_open": 0,
+        "weak_days": 72,
+        "trading_days": 206,
+        "weak_raw_candidates": 15787
+      },
+      "groups": {
+        "overall": "  group  events  ...  daily_continuation20  daily_excess20\n0   all    4403  ...              0.317441       -0.005777\n\n[1 rows x 24 columns]",
+        "market_gate": "   weak_market  events  ...  daily_continuation20  daily_excess20\n0        False    3353  ...              0.313750       -0.000131\n1         True    1050  ...              0.324687       -0.016860\n\n[2 rows x 24 columns]",
+        "market_state": "  market_state  events  ...  daily_continuation20  daily_excess20\n0       strong    2734  ...              0.313325       -0.000626\n1        mixed     619  ...              0.314399        0.000623\n2         weak    1050  ...              0.324687       -0.016860\n\n[3 rows x 24 columns]",
+        "industry_confirmation": "   industry_confirmed  events  ...  daily_continuation20  daily_excess20\n0               False    3189  ...              0.315016        -0.00471\n1                True    1214  ...              0.351572         0.00159\n\n[2 rows x 24 columns]",
+        "industry": "   industry  events  ...  daily_continuation20  daily_excess20\n0      医药生物     201  ...              0.277593       -0.009384\n1      电力设备     380  ...              0.468561        0.019136\n2      建筑装饰     125  ...              0.322317        0.031394\n3      基础化工     454  ...              0.354991        0.011868\n4       计算机     119  ...              0.297794       -0.027253\n5        电子     359  ...              0.546518        0.074386\n6      机械设备     471  ...              0.432363        0.014398\n7      国防军工      85  ...              0.244152       -0.017668\n8        钢铁      85  ...              0.315725       -0.024431\n9        银行      28  ...              0.320000        0.003149\n10     有色金属     178  ...              0.366582        0.014848\n11     建筑材料      76  ...              0.345703        0.036968\n12      房地产      82  ...              0.278986       -0.007015\n13     农林牧渔     109  ...              0.224657       -0.038364\n14       传媒      60  ...              0.271940       -0.031116\n15     轻工制造     163  ...              0.297988       -0.032432\n16       煤炭      73  ...              0.358510        0.017727\n17     公用事业     170  ...              0.335298       -0.003343\n18     食品饮料      79  ...              0.218849       -0.023238\n19     石油石化      83  ...              0.361806       -0.018037\n20     纺织服饰     115  ...              0.208197       -0.029298\n21       环保     144  ...              0.367224        0.022083\n22     美容护理      17  ...              0.500000        0.028530\n23     商贸零售      76  ...              0.187434       -0.032650\n24     交通运输     128  ...              0.210186       -0.032972\n25       汽车     249  ...              0.295414       -0.021851\n26     社会服务      70  ...              0.278917       -0.011997\n27     非银金融      81  ...              0.151510       -0.022705\n28     家用电器      73  ...              0.302286       -0.004436\n29       通信      62  ...              0.396402        0.034799\n30       综合       8  ...              0.000000       -0.073907\n\n[31 rows x 24 columns]",
+        "actual_entry": "   actual_v3_entry  events  ...  daily_continuation20  daily_excess20\n0             True      11  ...              0.150000       -0.010966\n1            False    4392  ...              0.319434       -0.005773\n\n[2 rows x 24 columns]"
+      },
+      "charts": {
+        "market_continuation": "recent_market_continuation.png",
+        "excess20_distribution": "recent_excess20_distribution.png",
+        "daily_environment": "recent_daily_environment.png"
+      }
+    },
+    "history": {
+      "name": "history",
+      "label": "历史两年",
+      "start": "2022-11-17",
+      "end": "2024-11-17",
+      "positions_total": 70,
+      "flow": {
+        "raw_candidates": 128018,
+        "entry_executable": 127860,
+        "duplicate20": 119355,
+        "events": 8505,
+        "entry_block_suspension": 28,
+        "entry_block_limit_up": 130,
+        "entry_block_missing_open": 0,
+        "weak_days": 189,
+        "trading_days": 484,
+        "weak_raw_candidates": 44861
+      },
+      "groups": {
+        "overall": "  group  events  ...  daily_continuation20  daily_excess20\n0   all    8505  ...              0.312023       -0.004593\n\n[1 rows x 24 columns]",
+        "market_gate": "   weak_market  events  ...  daily_continuation20  daily_excess20\n0        False    5812  ...              0.321776        0.004786\n1         True    2693  ...              0.296902       -0.019132\n\n[2 rows x 24 columns]",
+        "market_state": "  market_state  events  ...  daily_continuation20  daily_excess20\n0       strong    3168  ...              0.313794        0.004858\n1        mixed    2644  ...              0.334491        0.004671\n2         weak    2693  ...              0.296902       -0.019132\n\n[3 rows x 24 columns]",
+        "industry_confirmation": "   industry_confirmed  events  ...  daily_continuation20  daily_excess20\n0                True    1756  ...              0.322044        0.002948\n1               False    6749  ...              0.311902       -0.004104\n\n[2 rows x 24 columns]",
+        "industry": "   industry  events  ...  daily_continuation20  daily_excess20\n0      医药生物     856  ...              0.303203       -0.005241\n1      农林牧渔     164  ...              0.271346       -0.012476\n2      商贸零售     178  ...              0.379487        0.011074\n3       计算机     406  ...              0.401888        0.017535\n4      电力设备     315  ...              0.371473        0.015790\n5      国防军工     170  ...              0.298497       -0.014617\n6      机械设备     792  ...              0.354025        0.004981\n7      轻工制造     293  ...              0.296080       -0.003471\n8      基础化工     465  ...              0.256446       -0.009065\n9        环保     180  ...              0.275735        0.006005\n10     石油石化     138  ...              0.322712        0.002111\n11       电子     529  ...              0.324782        0.005664\n12     纺织服饰     313  ...              0.374557        0.016498\n13       汽车     388  ...              0.263712       -0.003294\n14       通信     189  ...              0.410648        0.025600\n15     社会服务     112  ...              0.261628       -0.014518\n16     公用事业     410  ...              0.336179        0.005064\n17     交通运输     452  ...              0.306655       -0.000936\n18       银行     300  ...              0.361831        0.015509\n19     有色金属     276  ...              0.352914        0.000824\n20     建筑装饰     200  ...              0.267959        0.005416\n21      房地产      82  ...              0.256219       -0.019089\n22     家用电器     202  ...              0.371762        0.003387\n23       传媒     240  ...              0.437917        0.045453\n24     食品饮料     263  ...              0.286279       -0.005643\n25       煤炭     144  ...              0.405612        0.037162\n26     美容护理      45  ...              0.154472       -0.028677\n27     建筑材料      98  ...              0.256098       -0.020414\n28     非银金融     200  ...              0.224453       -0.013166\n29       钢铁      87  ...              0.280488       -0.004444\n30       综合      18  ...              0.222222       -0.007682\n\n[31 rows x 24 columns]",
+        "actual_entry": "   actual_v3_entry  events  ...  daily_continuation20  daily_excess20\n0             True      16  ...              0.171429       -0.070946\n1            False    8489  ...              0.312195       -0.004538\n\n[2 rows x 24 columns]"
+      },
+      "charts": {
+        "market_continuation": "history_market_continuation.png",
+        "excess20_distribution": "history_excess20_distribution.png",
+        "daily_environment": "history_daily_environment.png"
+      }
+    }
+  }
+}
