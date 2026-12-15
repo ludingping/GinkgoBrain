@@ -1,0 +1,142 @@
+{
+  "window": {
+    "start": "2025-11-17",
+    "end": "2026-09-18"
+  },
+  "portfolio": {
+    "total_return": 0.31650999765742727,
+    "max_drawdown": -0.23121846377168376,
+    "net_profit": 316509.9976574276,
+    "total_cost": 8523.026947812607,
+    "gross_return_before_cost": 0.3269186643466473,
+    "net_return": 0.31650999765743304,
+    "compounded_cost_drag": 0.010408666689214252,
+    "average_cash": 0.2581554526135332,
+    "turnover_per_year": 3.178386257747203
+  },
+  "positions": {
+    "total": 31,
+    "closed": 21,
+    "open": 10,
+    "winners": 6,
+    "losers": 15,
+    "win_rate": 0.2857142857142857,
+    "avg_net_ret": -0.01939561507746048,
+    "median_net_ret": -0.0469548903607043,
+    "avg_winner_ret": 0.18737713409758153,
+    "avg_loser_ret": -0.10210471474747726,
+    "winner_pnl": 112465.79002933961,
+    "loser_pnl": -163376.92407235748,
+    "closed_net_pnl": -50911.13404301791,
+    "open_net_pnl": 367421.13170044555,
+    "open_unrealized_pnl": 340840.7204131501,
+    "open_share_of_total_profit": 1.160851582635065
+  },
+  "paths": {
+    "closed": {
+      "count": 21,
+      "mfe_median": 0.08395522388059695,
+      "mae_median": -0.15078630897317302,
+      "end_price_return_median": -0.13344256326233384,
+      "peak_to_end_median": -0.24534161490683226,
+      "price_max_drawdown_median": -0.2583190394511149,
+      "holding_days_mean": 65.04761904761905,
+      "first_reduction_days_median": 6.0,
+      "first_reduction_net_ret_median": -0.0540823970037452
+    },
+    "winners": {
+      "count": 6,
+      "mfe_median": 0.8734857018276951,
+      "mae_median": -0.0981593678199329,
+      "end_price_return_median": 0.21114099324950453,
+      "peak_to_end_median": -0.3804587017373375,
+      "price_max_drawdown_median": -0.45869913634987214,
+      "holding_days_mean": 126.16666666666667,
+      "first_reduction_days_median": 12.5,
+      "first_reduction_net_ret_median": -0.039072464438368246
+    },
+    "losers": {
+      "count": 15,
+      "mfe_median": 0.03966942148760344,
+      "mae_median": -0.172360248447205,
+      "end_price_return_median": -0.15078630897317302,
+      "peak_to_end_median": -0.2311495673671199,
+      "price_max_drawdown_median": -0.24227441285537699,
+      "holding_days_mean": 40.6,
+      "first_reduction_days_median": 6.0,
+      "first_reduction_net_ret_median": -0.0605599813166568
+    },
+    "losers_never_above_entry": 3,
+    "losers_never_above_entry_share": 0.2,
+    "losers_reached_5pct": 7,
+    "losers_reached_5pct_share": 0.4666666666666667,
+    "losers_reached_10pct": 4,
+    "losers_reached_10pct_share": 0.26666666666666666
+  },
+  "exits": {
+    "by_stage": [
+      {
+        "exit_stage": 1,
+        "events": 29,
+        "net_pnl": 22053.357019173374,
+        "avg_net_ret": 0.021366266188928437,
+        "median_net_ret": -0.0540823970037452,
+        "avg_holding_days": 15.137931034482758
+      },
+      {
+        "exit_stage": 2,
+        "events": 19,
+        "net_pnl": 1667.2365419023172,
+        "avg_net_ret": 0.008561492958790756,
+        "median_net_ret": -0.0379576919419044,
+        "avg_holding_days": 40.89473684210526
+      },
+      {
+        "exit_stage": 3,
+        "events": 21,
+        "net_pnl": -48051.31631679806,
+        "avg_net_ret": -0.05715069765735953,
+        "median_net_ret": -0.136038990039076,
+        "avg_holding_days": 65.04761904761905
+      }
+    ],
+    "stage3_events": 21,
+    "stage3_negative_share": 0.8095238095238095,
+    "stage3_avg_net_ret": -0.057150697657359514,
+    "stage3_net_pnl": -48051.31631679806
+  },
+  "entries": {
+    "all_momentum_median": 0.9462365591397848,
+    "all_bias_median": 0.3665641882816466,
+    "all_close_sma120_median": 0.42324663578808885,
+    "all_volatility_median": 0.4541522328492134,
+    "all_r2_median": 0.8137035277099911,
+    "winner_momentum_median": 1.1784100958608883,
+    "loser_momentum_median": 0.9462365591397848,
+    "winner_bias_median": 0.4869039791408021,
+    "loser_bias_median": 0.3139550714771955
+  },
+  "concentration": {
+    "top_position_id": "P000013",
+    "top_code": "688485",
+    "top_industry": "机械设备",
+    "top_net_pnl": 216128.2548316182,
+    "top_net_ret": 2.081535199437821,
+    "net_without_top1": 100381.74282580943,
+    "net_without_top5": -91545.12196487683,
+    "top_two_industries": [
+      "机械设备",
+      "基础化工"
+    ],
+    "top_two_industry_pnl": 313202.6147321691
+  },
+  "time": {
+    "positive_months": 8,
+    "months": 11,
+    "positive_month_share": 0.7272727272727273,
+    "worst_month": "2026-07",
+    "worst_month_return": -0.2113348722573435,
+    "best_month": "2026-06",
+    "best_month_return": 0.2092112158117325
+  }
+}

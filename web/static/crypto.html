@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <title>GinkgoBrain · 加密货币多周期 &amp; 合约衍生品研究终端 (4K UHD)</title>
+  <link rel="stylesheet" href="/static/styles.css?v=6">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 顶部全局控制栏 -->
+    <header class="topbar">
+      <div class="brand-group">
+        <nav class="terminal-nav" aria-label="研究终端切换导航">
+          <a href="/" class="nav-pill" title="返回研究门户首页">⌂ 首页</a>
+          <a href="/cnstock" class="nav-pill">A股终端</a>
+          <a href="/crypto" class="nav-pill active" aria-current="page">加密货币终端</a>
+        </nav>
+        <div class="brand-titles">
+          <h1>加密货币多周期 &amp; 衍生品研究终端</h1>
+          <span class="principle-badge" id="fgTopBadge" title="全市场恐慌与贪婪指数 (0–100)">恐慌贪婪指数 --</span>
+        </div>
+      </div>
+
+      <!-- 加密组合汇总速览条 -->
+      <div class="portfolio-kpis" id="portfolioKpis" aria-label="加密持仓组合概览">
+        <div class="kpi-chip">
+          <span class="kpi-label">在持币种</span>
+          <strong class="kpi-val" id="kpiCount">--</strong>
+        </div>
+        <div class="kpi-chip">
+          <span class="kpi-label">总市值 (USDT)</span>
+          <strong class="kpi-val" id="kpiMarketVal">--</strong>
+        </div>
+        <div class="kpi-chip">
+          <span class="kpi-label">总成本 (USDT)</span>
+          <strong class="kpi-val" id="kpiCostVal">--</strong>
+        </div>
+        <div class="kpi-chip">
+          <span class="kpi-label">累计浮盈亏</span>
+          <strong class="kpi-val" id="kpiPnl">--</strong>
+        </div>
+      </div>
+
+      <!-- 工具与视图切换组 -->
+      <div class="toolbar-controls">
+        <!-- 持仓范围切换 -->
+        <div class="seg-group" role="group" aria-label="持仓状态筛选">
+          <button type="button" class="seg-btn active" data-scope="OPEN" id="scopeOpenBtn">在持 OPEN</button>
+          <button type="button" class="seg-btn" data-scope="CLOSED" id="scopeClosedBtn">已平仓 CLOSED</button>
+          <button type="button" class="seg-btn" data-scope="ALL" id="scopeAllBtn">全部 ALL</button>
+        </div>
+
+        <!-- 入库币种快速选择器 -->
+        <select id="cryptoSymbolSelect" class="action-btn" aria-label="快速切换入库加密货币交易对" style="min-inline-size:125px">
+          <option value="">切换入库币种...</option>
+        </select>
+
+        <!-- K 线周期切换 (1D / 4H / 1H) -->
+        <div class="seg-group" role="group" aria-label="K线时间周期">
+          <button type="button" class="seg-btn active" data-tf="1d">1D 日线</button>
+          <button type="button" class="seg-btn" data-tf="4h">4H 四小时</button>
+          <button type="button" class="seg-btn" data-tf="1h">1H 一小时</button>
+        </div>
+
+        <!-- 图表时间跨度 -->
+        <div class="seg-group" role="group" aria-label="图表视图跨度">
+          <button type="button" class="seg-btn" data-days="30">30D</button>
+          <button type="button" class="seg-btn" data-days="90">90D</button>
+          <button type="button" class="seg-btn" data-days="180">180D</button>
+          <button type="button" class="seg-btn" data-days="365">1Y</button>
+          <button type="button" class="seg-btn active" data-days="730">2Y</button>
+          <button type="button" class="seg-btn" data-days="0">全历史</button>
+        </div>
+
+        <!-- 价格坐标与辅助线 -->
+        <div class="seg-group" role="group" aria-label="价格坐标轴">
+          <button type="button" class="seg-btn active" data-scale="log">对数轴</button>
+          <button type="button" class="seg-btn" data-scale="linear">线性轴</button>
+        </div>
+
+        <button type="button" class="action-btn active" id="togglePosLinesBtn" title="在价格图中叠加持仓均价线与目标价线">
+          成本/目标线
+        </button>
+
+        <!-- 涨跌配色切换 (红涨绿跌 vs 国际币安绿涨红跌) -->
+        <button type="button" class="action-btn" id="colorDirBtn" title="切换红涨绿跌（A股习惯）或绿涨红跌（币安国际习惯）">
+          红涨绿跌
+        </button>
+
+        <!-- 布局模式切换 -->
+        <div class="seg-group" role="group" aria-label="看板布局模式">
+          <button type="button" class="seg-btn active" data-layout="split" title="左侧巨幅多周期K线主舞台 + 右侧四层竖向宽幅平铺">主图+四层竖铺</button>
+          <button type="button" class="seg-btn" data-layout="wide-top" title="上方通栏巨幅K线 + 下方四层并排">上下宽屏</button>
+          <button type="button" class="seg-btn" data-layout="kline-max" title="K线与方向副图独占主舞台">K线最大化</button>
+        </div>
+
+        <button type="button" class="action-btn" id="toggleMatrixBtn">折叠持仓表</button>
+        <button type="button" class="action-btn" id="themeToggleBtn">亮色主题</button>
+        <button type="button" class="action-btn" id="refreshBtn">刷新数据</button>
+      </div>
+    </header>
+
+    <!-- 顶部全持仓 26 列横向对比矩阵 (含币安衍生品指标) -->
+    <section class="matrix-section" id="matrixSection" aria-labelledby="matrixCaption">
+      <div class="visually-hidden" role="status" id="tableSortStatus"></div>
+      <div class="matrix-scroll" role="region" aria-labelledby="matrixCaption" tabindex="0">
+        <table class="holdings-table" id="holdingsTable">
+          <caption id="matrixCaption" class="visually-hidden">
+            加密货币持仓列表、币安合约衍生品与技术状态横向对比矩阵
+          </caption>
+          <thead>
+            <tr class="group-header-row">
+              <th colspan="8" class="grp-pos">持仓与币安账户 (USDT 计价)</th>
+              <th colspan="5" class="grp-vol">2. 合约衍生品与多空情绪 (Binance Perp)</th>
+              <th colspan="5" class="grp-dir">1. 方向与回撤层 (MA200 / 回撤 / MACD / 唐奇安)</th>
+              <th colspan="4" class="grp-mom">3&amp;4. 动量 · Squeeze · 量价</th>
+              <th colspan="4" class="grp-reg">5. 趋势 / 震荡状态层</th>
+            </tr>
+            <tr class="col-header-row" id="holdingsHeaderRow">
+              <th scope="col" data-type="text" class="sticky-col"><button type="button" commandfor="holdingsTable" command="--sort" aria-description="Sortable">交易对</button></th>
+              <th scope="col" data-type="text"><button type="button" commandfor="holdingsTable" command="--sort" aria-description="Sortable">账户 / 策略</button></th>
+              <th scope="col" data-type="number" class="num"><button type="button" commandfor="holdingsTable" command="--sort" aria-description="Sortable">持仓数量(权重)</button></th>
+              <th scope="col" data-type="number" class="num"><button type="button" commandfor="holdingsTable" command="--sort" aria-description="Sortable">持仓均价</button></th>
+              <th scope="col" data-type="number" class="num"><button type="button" commandfor="holdingsTable" command="--sort" aria-description="Sortable">现价 / 24h涨跌</button></th>
+              <th scope="col" data-type="number" class="num" aria-sort="descending"><button type="button" commandfor="holdingsTable" command="--sort" aria-description="Sortable">持仓市值($)</button></th>
+              <th scope="col" data-type="number" class="num"><button type="button" commandfor="holdingsTable" command="--sort" aria-description="Sortable">累计浮盈亏($)</button></th>
+              <th scope="col" data-type="number" class="num sep-right"><button type="button" commandfor="holdingsTable" command="--sort" aria-description="Sortable">目标价(空间)</button></th>
+
+              <th scope="col" data-type="number" class="num"><button type="button" commandfor="holdingsTable" command="--sort" aria-description="Sortable">资金费率(bp/年化)</button></th>
+              <th scope="col" data-type="number" class="num"><button type="button" commandfor="holdingsTable" command="--sort" aria-description="Sortable">未平仓量 OI($)</button></th>
+              <th scope="col" data-type="number" class="num"><button type="button" commandfor="holdingsTable" command="--sort" aria-description="Sortable">当期多/空爆仓</button></th>
+              <th scope="col" data-type="number" class="num"><button type="button" commandfor="holdingsTable" command="--sort" aria-description="Sortable">大户持仓多空比</button></th>
+              <th scope="col" data-type="number" class="num sep-right"><button type="button" commandfor="holdingsTable" command="--sort" aria-description="Sortable">人数比 / 主动比</button></th>
+
+              <th scope="col" data-type="text"><button type="button" commandfor="holdingsTable" command="--sort" aria-description="Sortable">长均线方向</button></th>
+              <th scope="col" data-type="number" class="num"><button type="button" commandfor="holdingsTable" command="--sort" aria-description="Sortable">偏离SMA200</button></th>
+              <th scope="col" data-type="number" class="num"><button type="button" commandfor="holdingsTable" command="--sort" aria-description="Sortable">100周期回撤</button></th>
+              <th scope="col" data-type="number" class="num"><button type="button" commandfor="holdingsTable" command="--sort" aria-description="Sortable">MACD柱(2×)</button></th>
+              <th scope="col" data-type="number" class="num sep-right"><button type="button" commandfor="holdingsTable" command="--sort" aria-description="Sortable">唐奇安20位置</button></th>
+
+              <th scope="col" data-type="number" class="num"><button type="button" commandfor="holdingsTable" command="--sort" aria-description="Sortable">RSI14 · 背离</button></th>
+              <th scope="col" data-type="number" class="num"><button type="button" commandfor="holdingsTable" command="--sort" aria-description="Sortable">KDJ (K/D)</button></th>
+              <th scope="col" data-type="number" class="num"><button type="button" commandfor="holdingsTable" command="--sort" aria-description="Sortable">BW分位126</button></th>
+              <th scope="col" data-type="number" class="num sep-right"><button type="button" commandfor="holdingsTable" command="--sort" aria-description="Sortable">NATR14 / 量比</button></th>
+
+              <th scope="col" data-type="number" class="num"><button type="button" commandfor="holdingsTable" command="--sort" aria-description="Sortable">ADX14</button></th>
+              <th scope="col" data-type="number" class="num"><button type="button" commandfor="holdingsTable" command="--sort" aria-description="Sortable">+DI / −DI</button></th>
+              <th scope="col" data-type="number" class="num"><button type="button" commandfor="holdingsTable" command="--sort" aria-description="Sortable">CHOP14</button></th>
+              <th scope="col" data-type="number" class="num"><button type="button" commandfor="holdingsTable" command="--sort" aria-description="Sortable">ER10 / 回归R²</button></th>
+            </tr>
+          </thead>
+          <tbody id="holdingsTbody">
+            <tr>
+              <td colspan="26" class="empty-cell">正在从 PostgreSQL / TimescaleDB 加载加密货币持仓、多周期 K 线与币安衍生品指标...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 主工作区：左侧巨幅多周期K线主舞台 + 中间 2/3/4/5 四层竖向宽幅平铺 + 右侧加宽大字号状态解读栏 -->
+    <main class="workspace" id="workspace" data-layout="split">
+      <div class="chart-stage" id="chartStage">
+        <div class="stock-banner" id="stockBanner">
+          <div class="stock-banner-main">
+            <span class="stock-code-pill" id="activeCodePill" style="background:#d97706">------</span>
+            <h2 id="activeStockName">加载中...</h2>
+            <span class="meta-tag" id="activeTfTag">--</span>
+            <span class="meta-tag" id="activeTickerTag" hidden></span>
+            <span class="qc-summary" id="activeQcSummary"></span>
+          </div>
+          <div class="stock-banner-right">
+            <span class="lock-pill" id="lockedDayBadge" hidden>
+              <span id="lockedDayText">已锁定时间点</span>
+              <button type="button" id="unlockDayBtn" aria-label="解除时间点锁定">×</button>
+            </span>
+            <span class="interaction-hint">滚轮缩放 · 拖拽平移 · 双击复位 · 点击任意图表锁定 K 线</span>
+            <button type="button" class="mini-btn" id="resetZoomBtn">复位缩放</button>
+          </div>
+        </div>
+
+        <div class="no-kline-notice" id="noKlineNotice" hidden>
+          <h3 id="noKlineTitle">暂无 K 线行情数据</h3>
+          <p id="noKlineDesc"></p>
+        </div>
+
+        <div class="floating-ohlcv-card" id="floatingOhlcvCard" hidden>
+          <div class="floating-card-head">
+            <strong id="floatCardDate">----</strong>
+            <button type="button" id="closeFloatCardBtn" aria-label="关闭 OHLCV 信息卡">×</button>
+          </div>
+          <div class="floating-card-body" id="floatCardBody"></div>
+        </div>
+
+        <div class="categorized-board" id="chartsGrid">
+          <!-- ==================== 黄金主舞台：1. 方向层 (多周期超大 K 线 + 成交量 + 方向/回撤副图) ==================== -->
+          <section class="primary-kline-stage category-card" id="catDirection" aria-label="方向层多周期主图K线">
+            <header class="cat-header">
+              <div class="cat-title-wrap">
+                <span class="cat-dot dir"></span>
+                <h3>1. 方向层 · 多周期 K 线主舞台</h3>
+                <div class="legend-pills">
+                  <span class="lg-pill bull">多头参考</span>
+                  <span class="lg-pill bear">空头参考</span>
+                  <span class="lg-pill neutral">过渡</span>
+                  <span class="lg-pill marker">▲▼ 起点</span>
+                </div>
+              </div>
+              <div class="hero-header-controls">
+                <button
+                  type="button"
+                  class="fg-switch-btn trade-switch-btn active"
+                  id="toggleHeroTradesBtn"
+                  aria-pressed="true"
+                  title="点击在主 K 线图中叠加显示或隐藏我的现货/合约买卖成交记录 (B 买 / S 卖)"
+                >
+                  <span class="fg-switch-track" aria-hidden="true"><span class="fg-switch-thumb"></span></span>
+                  <span id="heroTradesBtnLabel">买卖记录</span>
+                </button>
+                <button
+                  type="button"
+                  class="fg-switch-btn"
+                  id="toggleHeroFgBtn"
+                  aria-pressed="false"
+                  title="点击在主 K 线图中叠加显示或隐藏全市场恐慌与贪婪指数曲线 (0–100 左轴)"
+                >
+                  <span class="fg-switch-track" aria-hidden="true"><span class="fg-switch-thumb"></span></span>
+                  <span>恐慌贪婪指数</span>
+                </button>
+                <div class="cat-tabs overlay-tabs" role="tablist" aria-label="K线主图叠加层切换">
+                  <button type="button" role="tab" aria-selected="true" class="cat-tab active" data-kline-overlay="crypto_ma">
+                    趋势均线 EMA9/21 + SMA50/200
+                  </button>
+                  <button type="button" role="tab" aria-selected="false" class="cat-tab" data-kline-overlay="donchian">
+                    唐奇安20突破通道
+                  </button>
+                  <button type="button" role="tab" aria-selected="false" class="cat-tab" data-kline-overlay="bollinger">
+                    布林带 BB20 ±2σ
+                  </button>
+                  <button type="button" role="tab" aria-selected="false" class="cat-tab" data-kline-overlay="volume_dir">
+                    20周期量价方向对照
+                  </button>
+                </div>
+              </div>
+            </header>
+
+            <div class="kline-hero-body" id="hostKlineHero"></div>
+
+            <div class="direction-sub-section" id="directionSubSection">
+              <div class="sub-tab-header">
+                <div class="cat-title-wrap">
+                  <span class="sub-section-label">方向与回撤副图</span>
+                  <div class="cat-tabs" role="tablist" data-cat-group="dirSub">
+                    <button type="button" role="tab" aria-selected="true" class="cat-tab active" data-panel-target="dir_macd">
+                      <span>MACD (12,26,9)</span>
+                      <em class="tab-live-val" id="tabVal_dir_macd">--</em>
+                    </button>
+                    <button type="button" role="tab" aria-selected="false" class="cat-tab" data-panel-target="dir_dd">
+                      <span>100周期滚动回撤%</span>
+                      <em class="tab-live-val" id="tabVal_dir_dd">--</em>
+                    </button>
+                    <button type="button" role="tab" aria-selected="false" class="cat-tab" data-panel-target="dir_slope">
+                      <span>SMA200 20周期斜率</span>
+                      <em class="tab-live-val" id="tabVal_dir_slope">--</em>
+                    </button>
+                  </div>
+                </div>
+                <button type="button" class="expand-group-btn" data-dir-expand="dirSub">并排全看</button>
+              </div>
+              <div class="cat-panel-host" id="hostDirSub"></div>
+            </div>
+          </section>
+
+          <!-- ==================== 右侧 2 / 3 / 4 / 5 四层竖向宽幅平铺容器 ==================== -->
+          <div class="secondary-categories-stack" id="secondaryCategoriesGrid">
+            <!-- 第 2 层：合约衍生品与市场情绪层 (加密货币核心专属层) -->
+            <section class="category-card" id="catDerivatives" data-layer-group="derivatives" aria-label="2. 合约衍生品与情绪层">
+              <header class="cat-header compact-layer-header">
+                <div class="cat-title-wrap">
+                  <span class="cat-dot vol"></span>
+                  <h3>2. 合约衍生品与情绪</h3>
+                  <div class="cat-tabs" role="tablist" data-cat-group="derivatives">
+                    <button type="button" role="tab" aria-selected="true" class="cat-tab active" data-panel-target="drv_funding">
+                      <span>资金费率(bp)</span>
+                      <em class="tab-live-val" id="tabVal_drv_funding">--</em>
+                    </button>
+                    <button type="button" role="tab" aria-selected="false" class="cat-tab" data-panel-target="drv_oi">
+                      <span>未平仓量 OI($)</span>
+                      <em class="tab-live-val" id="tabVal_drv_oi">--</em>
+                    </button>
+                    <button type="button" role="tab" aria-selected="false" class="cat-tab" data-panel-target="drv_liq">
+                      <span>多空爆仓($)</span>
+                      <em class="tab-live-val" id="tabVal_drv_liq">--</em>
+                    </button>
+                    <button type="button" role="tab" aria-selected="false" class="cat-tab" data-panel-target="drv_ratios">
+                      <span>大户多空比 &amp; 情绪</span>
+                      <em class="tab-live-val" id="tabVal_drv_ratios">--</em>
+                    </button>
+                  </div>
+                </div>
+                <div class="cat-actions">
+                  <button type="button" class="expand-group-btn" data-overlay-expand="derivatives" data-card-id="catDerivatives">并排全看</button>
+                  <button type="button" class="close-overlay-btn" data-overlay-close="derivatives" hidden>✕ 关闭并排全看</button>
+                </div>
+              </header>
+              <div class="cat-panel-host" id="hostDerivatives"></div>
+            </section>
+
+            <!-- 第 3 层：动量与摆动背离层 -->
+            <section class="category-card" id="catMomentum" data-layer-group="momentum" aria-label="3. 动量与背离层">
+              <header class="cat-header compact-layer-header">
+                <div class="cat-title-wrap">
+                  <span class="cat-dot mom"></span>
+                  <h3>3. 动量与背离层</h3>
+                  <div class="cat-tabs" role="tablist" data-cat-group="momentum">
+                    <button type="button" role="tab" aria-selected="true" class="cat-tab active" data-panel-target="mom_rsi">
+                      <span>RSI14</span>
+                      <em class="tab-live-val" id="tabVal_mom_rsi">--</em>
+                    </button>
+                    <button type="button" role="tab" aria-selected="false" class="cat-tab" data-panel-target="mom_kdj">
+                      <span>KDJ (9,3,3)</span>
+                      <em class="tab-live-val" id="tabVal_mom_kdj">--</em>
+                    </button>
+                    <button type="button" role="tab" aria-selected="false" class="cat-tab" data-panel-target="mom_cci">
+                      <span>CCI20</span>
+                      <em class="tab-live-val" id="tabVal_mom_cci">--</em>
+                    </button>
+                    <button type="button" role="tab" aria-selected="false" class="cat-tab" data-panel-target="mom_roc">
+                      <span>ROC20%</span>
+                      <em class="tab-live-val" id="tabVal_mom_roc">--</em>
+                    </button>
+                  </div>
+                </div>
+                <div class="cat-actions">
+                  <span class="lg-pill mom-range">紫=震荡区</span>
+                  <button type="button" class="expand-group-btn" data-overlay-expand="momentum" data-card-id="catMomentum">并排全看</button>
+                  <button type="button" class="close-overlay-btn" data-overlay-close="momentum" hidden>✕ 关闭并排全看</button>
+                </div>
+              </header>
+              <div class="cat-panel-host" id="hostMomentum"></div>
+            </section>
+
+            <!-- 第 4 层：波动压缩与量价确认层 -->
+            <section class="category-card" id="catVolVolume" data-layer-group="volVolume" aria-label="4. 波动与量价确认层">
+              <header class="cat-header compact-layer-header">
+                <div class="cat-title-wrap">
+                  <span class="cat-dot vlm"></span>
+                  <h3>4. 波动与量价层</h3>
+                  <div class="cat-tabs" role="tablist" data-cat-group="volVolume">
+                    <button type="button" role="tab" aria-selected="true" class="cat-tab active" data-panel-target="vv_bwrank">
+                      <span>BW 126分位(Squeeze)</span>
+                      <em class="tab-live-val" id="tabVal_vv_bwrank">--</em>
+                    </button>
+                    <button type="button" role="tab" aria-selected="false" class="cat-tab" data-panel-target="vv_natr">
+                      <span>NATR14% &amp; %B</span>
+                      <em class="tab-live-val" id="tabVal_vv_natr">--</em>
+                    </button>
+                    <button type="button" role="tab" aria-selected="false" class="cat-tab" data-panel-target="vv_obv">
+                      <span>OBV 能量潮</span>
+                      <em class="tab-live-val" id="tabVal_vv_obv">--</em>
+                    </button>
+                    <button type="button" role="tab" aria-selected="false" class="cat-tab" data-panel-target="vv_mfi">
+                      <span>MFI14 &amp; 量比</span>
+                      <em class="tab-live-val" id="tabVal_vv_mfi">--</em>
+                    </button>
+                  </div>
+                </div>
+                <div class="cat-actions">
+                  <button type="button" class="expand-group-btn" data-overlay-expand="volVolume" data-card-id="catVolVolume">并排全看</button>
+                  <button type="button" class="close-overlay-btn" data-overlay-close="volVolume" hidden>✕ 关闭并排全看</button>
+                </div>
+              </header>
+              <div class="cat-panel-host" id="hostVolVolume"></div>
+            </section>
+
+            <!-- 第 5 层：趋势 / 震荡状态层 -->
+            <section class="category-card" id="catRegime" data-layer-group="regime" aria-label="5. 趋势 / 震荡状态层">
+              <header class="cat-header compact-layer-header">
+                <div class="cat-title-wrap">
+                  <span class="cat-dot reg"></span>
+                  <h3>5. 趋势 / 震荡状态层</h3>
+                  <div class="cat-tabs" role="tablist" data-cat-group="regime">
+                    <button type="button" role="tab" aria-selected="true" class="cat-tab active" data-panel-target="reg_adx">
+                      <span>ADX14 &amp; ±DI</span>
+                      <em class="tab-live-val" id="tabVal_reg_adx">--</em>
+                    </button>
+                    <button type="button" role="tab" aria-selected="false" class="cat-tab" data-panel-target="reg_chop">
+                      <span>CHOP14 震荡度</span>
+                      <em class="tab-live-val" id="tabVal_reg_chop">--</em>
+                    </button>
+                    <button type="button" role="tab" aria-selected="false" class="cat-tab" data-panel-target="reg_eff">
+                      <span>ER10 / VHF20</span>
+                      <em class="tab-live-val" id="tabVal_reg_eff">--</em>
+                    </button>
+                    <button type="button" role="tab" aria-selected="false" class="cat-tab" data-panel-target="reg_ols">
+                      <span>20周期回归 &amp; R²</span>
+                      <em class="tab-live-val" id="tabVal_reg_ols">--</em>
+                    </button>
+                  </div>
+                </div>
+                <div class="cat-actions">
+                  <button type="button" class="expand-group-btn" data-overlay-expand="regime" data-card-id="catRegime">并排全看</button>
+                  <button type="button" class="close-overlay-btn" data-overlay-close="regime" hidden>✕ 关闭并排全看</button>
+                </div>
+              </header>
+              <div class="cat-panel-host" id="hostRegime"></div>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧加宽大字号检视与解读栏 -->
+      <aside class="inspector-sidebar" id="inspectorSidebar" aria-label="中文状态解读与合约读数侧栏">
+        <section class="side-card" id="holdingDetailCard">
+          <header class="side-card-head">
+            <h3>币安持仓与分账户明细</h3>
+            <div class="side-head-right">
+              <span class="side-sub" id="holdingStatusBadge">--</span>
+              <button type="button" class="side-collapse-btn" data-collapse-target="holdingDetailBody">收起</button>
+            </div>
+          </header>
+          <div class="side-card-body" id="holdingDetailBody">
+            <p class="muted-text">选择上方加密资产查看持仓均价、目标价与策略备注。</p>
+          </div>
+        </section>
+
+        <section class="side-card" id="liveInspectorCard">
+          <header class="side-card-head">
+            <h3>技术与衍生品实时检视 (40+ 项)</h3>
+            <div class="side-head-right">
+              <span class="inspector-date-badge" id="inspectorDateBadge">最新 K 线</span>
+              <button type="button" class="side-collapse-btn" data-collapse-target="liveInspectorGrid">收起</button>
+            </div>
+          </header>
+          <div class="inspector-grid" id="liveInspectorGrid"></div>
+        </section>
+
+        <section class="side-card side-tabs-card">
+          <div class="side-tab-bar" role="tablist">
+            <button type="button" role="tab" aria-selected="true" class="side-tab active" data-tab="interp">中文状态解读</button>
+            <button type="button" role="tab" aria-selected="false" class="side-tab" data-tab="readings">最新读数与口径</button>
+            <button type="button" role="tab" aria-selected="false" class="side-tab" data-tab="events">信号/背离流</button>
+            <button type="button" role="tab" aria-selected="false" class="side-tab" data-tab="qc">数据质检 QC</button>
+          </div>
+          <div class="side-tab-content" id="tabInterp"></div>
+          <div class="side-tab-content" id="tabReadings" hidden></div>
+          <div class="side-tab-content" id="tabEvents" hidden></div>
+          <div class="side-tab-content" id="tabQc" hidden></div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script src="/static/crypto_charts.js?v=6" defer></script>
+  <script src="/static/crypto_app.js?v=6" defer></script>
+</body>
+</html>

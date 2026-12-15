@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <title>GinkgoBrain · 多市场量化指标研究门户 (4K UHD)</title>
+  <link rel="stylesheet" href="/static/styles.css?v=4">
+  <style>
+    body.portal-body {
+      overflow-y: auto;
+      min-block-size: 100dvh;
+      background:
+        radial-gradient(ellipse 75% 55% at 20% 10%, rgba(59, 130, 246, 0.11), transparent),
+        radial-gradient(ellipse 70% 50% at 82% 15%, rgba(168, 85, 247, 0.11), transparent),
+        var(--bg-canvas);
+    }
+    .portal-wrap {
+      max-inline-size: 2200px;
+      margin: 0 auto;
+      padding: clamp(1.5rem, 3vw, 3.5rem) clamp(1.25rem, 3.5vw, 4rem);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(1.5rem, 2.5vw, 2.75rem);
+      min-block-size: 100dvh;
+    }
+    .portal-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem 2rem;
+      padding-block-end: 1.25rem;
+      border-block-end: 1px solid var(--border-strong);
+    }
+    .portal-brand {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .portal-logo {
+      display: grid;
+      place-content: center;
+      inline-size: 52px;
+      block-size: 52px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      color: #fff;
+      font-weight: 900;
+      font-size: 20px;
+      letter-spacing: 0.04em;
+      box-shadow: 0 8px 24px rgba(59, 130, 246, 0.35);
+    }
+    .portal-brand h1 {
+      margin: 0 0 4px;
+      font-size: clamp(22px, 1.6vw, 32px);
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .portal-brand p {
+      margin: 0;
+      font-size: clamp(13.5px, 0.9vw, 16px);
+      color: var(--text-secondary);
+    }
+    .portal-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(1.25rem, 2vw, 2.25rem);
+      flex: 1 1 auto;
+    }
+    @media (max-width: 1100px) {
+      .portal-cards {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .terminal-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.5rem;
+      padding: clamp(1.5rem, 2.2vw, 2.6rem);
+      border-radius: 18px;
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-strong);
+      box-shadow: var(--shadow-float);
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .terminal-card:hover {
+      transform: translateY(-3px);
+    }
+    .terminal-card.cnstock:hover {
+      border-color: var(--up-color);
+    }
+    .terminal-card.crypto:hover {
+      border-color: #f59e0b;
+    }
+    .tc-top {
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+    }
+    .tc-badge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .tc-market-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+    .tc-market-pill.cn {
+      color: var(--up-color);
+      background: var(--up-bg);
+      border: 1px solid rgba(244, 63, 94, 0.3);
+    }
+    .tc-market-pill.cc {
+      color: #f59e0b;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+    .tc-title {
+      margin: 0;
+      font-size: clamp(22px, 1.5vw, 30px);
+      font-weight: 800;
+    }
+    .tc-desc {
+      margin: 0;
+      font-size: clamp(14px, 0.92vw, 16.5px);
+      line-height: 1.65;
+      color: var(--text-secondary);
+    }
+    .tc-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.85rem;
+      padding: 1rem 1.15rem;
+      border-radius: 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+    }
+    .tc-kpi span {
+      display: block;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-block-end: 4px;
+    }
+    .tc-kpi strong {
+      font-size: clamp(16px, 1.15vw, 22px);
+      font-weight: 800;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+    }
+    .tc-features {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .tc-feat {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+    .tc-holdings-block {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+    .tc-holdings-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .tc-holding-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .tc-holding-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+    .tc-holding-chip:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-accent);
+    }
+    .tc-enter-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      inline-size: 100%;
+      padding: 14px 22px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 800;
+      text-decoration: none;
+      color: #ffffff;
+      transition: filter 0.15s ease;
+    }
+    .tc-enter-btn.cn {
+      background: linear-gradient(135deg, #e11d48, #2563eb);
+    }
+    .tc-enter-btn.cc {
+      background: linear-gradient(135deg, #d97706, #7c3aed);
+    }
+    .tc-enter-btn:hover {
+      filter: brightness(1.08);
+    }
+    .portal-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-block-start: 1rem;
+      border-block-start: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body class="portal-body">
+  <div class="portal-wrap">
+    <header class="portal-header">
+      <div class="portal-brand">
+        <div class="portal-logo" aria-hidden="true">GB</div>
+        <div>
+          <h1>GinkgoBrain · 多市场量化状态与技术指标研究门户</h1>
+          <p>适配 3840×2160 (4K UHD) · 严格无未来函数因果计算 · 观察市场牛熊与震荡状态，不直接映射自动交易指令</p>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:0.75rem">
+        <span class="principle-badge" id="fgHeaderBadge" style="font-size:13px;padding:5px 12px">加密情绪加载中...</span>
+        <button type="button" class="action-btn" id="portalThemeBtn" style="font-size:13px;padding:6px 14px">亮色主题</button>
+      </div>
+    </header>
+
+    <main class="portal-cards">
+      <!-- Terminal 1: A股研究终端 -->
+      <article class="terminal-card cnstock">
+        <div class="tc-top">
+          <div class="tc-badge-row">
+            <span class="tc-market-pill cn">CN A-SHARES · 沪深A股</span>
+            <span class="sub-pill" style="font-size:12px">前复权日线 · 申万行业 · 多账户合并</span>
+          </div>
+          <h2 class="tc-title">A股持仓牛熊 / 震荡全指标研究终端</h2>
+          <p class="tc-desc">
+            深度结合数据库 <code>positions</code> 沪深 A 股实盘持仓列表（支持平安/华泰/华宝多账户自动合并及全库 6,500+ 个股检索），通过巨幅前复权 K 线主舞台与纵向四层宽幅指标面板，全方位展示方向、动量背离、布林压缩、量价确认与趋势/震荡回归状态。
+          </p>
+
+          <div class="tc-kpi-grid">
+            <div class="tc-kpi">
+              <span>在持 A 股标的</span>
+              <strong id="cnOpenCount">--</strong>
+            </div>
+            <div class="tc-kpi">
+              <span>持仓总市值 (CNY)</span>
+              <strong id="cnMarketVal">--</strong>
+            </div>
+            <div class="tc-kpi">
+              <span>累计浮盈亏</span>
+              <strong id="cnPnl">--</strong>
+            </div>
+          </div>
+
+          <div class="tc-features">
+            <span class="tc-feat">1. 方向层：SMA20/50/200/250 · MACD · 唐奇安20</span>
+            <span class="tc-feat">2. 动量层：RSI14 · KDJ9 · CCI20 · ROC20 因果背离</span>
+            <span class="tc-feat">3. 波动层：BB20 · BW 126d Squeeze · NATR14</span>
+            <span class="tc-feat">4. 量价层：OBV · MFI14 · 20日量比</span>
+            <span class="tc-feat">5. 状态层：ADX/±DI · CHOP14 · ER10/VHF20 · 20d回归R²</span>
+          </div>
+
+          <div class="tc-holdings-block">
+            <span class="tc-holdings-label">点击在持标的直达该股研究面板：</span>
+            <div class="tc-holding-links" id="cnHoldingsChips">
+              <span class="txt-muted">正在读取数据库持仓...</span>
+            </div>
+          </div>
+        </div>
+
+        <a href="/cnstock" class="tc-enter-btn cn">
+          <span>进入 A 股全指标研究终端</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </article>
+
+      <!-- Terminal 2: 加密货币研究终端 -->
+      <article class="terminal-card crypto">
+        <div class="tc-top">
+          <div class="tc-badge-row">
+            <span class="tc-market-pill cc">CRYPTO · 币安现货 &amp; U本位永续合约</span>
+            <span class="sub-pill" style="font-size:12px">1D / 4H / 1H 多周期 · 衍生品微结构</span>
+          </div>
+          <h2 class="tc-title">加密货币多周期 &amp; 合约衍生品研究终端</h2>
+          <p class="tc-desc">
+            针对 7×24h 加密资产特性独立设计，整合币安现货与合约实盘持仓，支持 <code>1D / 4H / 1H</code> 多周期无缝切换；除全套趋势、动量背离与波动压缩技术指标外，专设<strong>合约衍生品与市场情绪层</strong>（永续资金费率、未平仓量 OI、多空强平爆仓、大户多空比与恐慌贪婪指数）。
+          </p>
+
+          <div class="tc-kpi-grid">
+            <div class="tc-kpi">
+              <span>在持加密资产</span>
+              <strong id="ccOpenCount">--</strong>
+            </div>
+            <div class="tc-kpi">
+              <span>持仓总市值 (USDT)</span>
+              <strong id="ccMarketVal">--</strong>
+            </div>
+            <div class="tc-kpi">
+              <span>累计浮盈亏</span>
+              <strong id="ccPnl">--</strong>
+            </div>
+          </div>
+
+          <div class="tc-features">
+            <span class="tc-feat">多周期 K 线：1D 日线 · 4H 策略周期 · 1H 小时线</span>
+            <span class="tc-feat">衍生品专属：永续资金费率 (bp/年化) · 未平仓量 OI ($)</span>
+            <span class="tc-feat">流动性出清：多空强平爆仓额 &amp; 净不平衡度</span>
+            <span class="tc-feat">多空情绪：大户持仓比 · 全市场人数比 · 恐慌贪婪指数</span>
+            <span class="tc-feat">技术与回撤：100周期滚动回撤 · ADX/CHOP/Squeeze/背离</span>
+          </div>
+
+          <div class="tc-holdings-block">
+            <span class="tc-holdings-label">点击在持币种直达该币研究面板：</span>
+            <div class="tc-holding-links" id="ccHoldingsChips">
+              <span class="txt-muted">正在读取数据库持仓...</span>
+            </div>
+          </div>
+        </div>
+
+        <a href="/crypto" class="tc-enter-btn cc">
+          <span>进入加密货币研究终端</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </article>
+    </main>
+
+    <footer class="portal-footer">
+      <span>数据源：PostgreSQL / TimescaleDB (<code>ginkgo_bole</code> 实盘持仓表、前复权日线及币安多周期 K 线与合约高频聚合)</span>
+      <span>GinkgoBrain Research Suite · 局域网已就绪</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const savedTheme = localStorage.getItem("gb_theme") || "dark";
+      const themeBtn = document.getElementById("portalThemeBtn");
+      function setTheme(t) {
+        const mode = t === "light" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", mode);
+        localStorage.setItem("gb_theme", mode);
+        themeBtn.textContent = mode === "dark" ? "亮色主题" : "暗色终端";
+      }
+      setTheme(savedTheme);
+      themeBtn.addEventListener("click", () => {
+        setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+      });
+
+      function fmtAmt(v, prefix) {
+        if (v === null || v === undefined || !Number.isFinite(v)) return "--";
+        const av = Math.abs(v);
+        const s = av >= 1e8 ? (av / 1e8).toFixed(2) + "亿" : av >= 1e4 ? (av / 1e4).toFixed(2) + "万" : av.toFixed(2);
+        return (v < 0 ? "-" : "") + prefix + s;
+      }
+
+      fetch("/api/overview")
+        .then((r) => r.json())
+        .then((d) => {
+          if (d.cnstock) {
+            const cn = d.cnstock;
+            document.getElementById("cnOpenCount").textContent = `${cn.open_count} 只 (历史 ${cn.closed_count})`;
+            document.getElementById("cnMarketVal").textContent = fmtAmt(cn.total_market_value, "¥");
+            const cnPnlEl = document.getElementById("cnPnl");
+            cnPnlEl.className = cn.total_pnl >= 0 ? "txt-up" : "txt-down";
+            cnPnlEl.textContent =
+              (cn.total_pnl >= 0 ? "+" : "") +
+              fmtAmt(cn.total_pnl, "¥") +
+              (cn.total_pnl_pct !== null ? ` (${cn.total_pnl_pct >= 0 ? "+" : ""}${cn.total_pnl_pct}%)` : "");
+
+            const cnHost = document.getElementById("cnHoldingsChips");
+            cnHost.innerHTML = (cn.top_holdings || [])
+              .map(
+                (h) =>
+                  `<a class="tc-holding-chip" href="/cnstock?code=${encodeURIComponent(h.code)}"><span class="code-mono">${h.code}</span><span>${h.name}</span></a>`
+              )
+              .join("");
+          }
+
+          if (d.crypto) {
+            const cc = d.crypto;
+            document.getElementById("ccOpenCount").textContent = `${cc.open_count} 个 (历史 ${cc.closed_count})`;
+            document.getElementById("ccMarketVal").textContent = fmtAmt(cc.total_market_value, "$");
+            const ccPnlEl = document.getElementById("ccPnl");
+            ccPnlEl.className = cc.total_pnl >= 0 ? "txt-up" : "txt-down";
+            ccPnlEl.textContent =
+              (cc.total_pnl >= 0 ? "+" : "") +
+              fmtAmt(cc.total_pnl, "$") +
+              (cc.total_pnl_pct !== null ? ` (${cc.total_pnl_pct >= 0 ? "+" : ""}${cc.total_pnl_pct}%)` : "");
+
+            const ccHost = document.getElementById("ccHoldingsChips");
+            ccHost.innerHTML = (cc.top_holdings || [])
+              .map(
+                (h) =>
+                  `<a class="tc-holding-chip" href="/crypto?symbol=${encodeURIComponent(h.code)}"><span class="code-mono">${h.code}</span></a>`
+              )
+              .join("");
+          }
+
+          if (d.fear_greed) {
+            document.getElementById("fgHeaderBadge").textContent =
+              `加密恐慌贪婪指数：${d.fear_greed.value} / 100 (${d.fear_greed.classification} · ${d.fear_greed.date})`;
+          }
+        })
+        .catch(() => {});
+    })();
+  </script>
+</body>
+</html>
