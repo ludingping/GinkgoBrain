@@ -5,6 +5,9 @@ import pandas as pd
 
 from utils import load_stock_data, load_crypto_data, add_indicators, add_multi_timeframe_indicators
 from utils.data_loader import merge_contract_data
+from utils.data_loader import (  # noqa: E402
+    check_contract_coverage, neutral_fill_contract_columns, required_contract_sources,
+)
 from utils.db import (
     read_funding,
     read_liquidation_agg,
@@ -12,10 +15,25 @@ from utils.db import (
     read_open_interest,
 )
 from utils.signals import add_contract_signals, add_signals
+from utils.splits import split_by_dates
 from agents.ppo_shared import resample_ohlcv
 from envs import StockTradingEnv, CryptoTradingEnv, SignalLayeredEnv, load_signal_list
 from agents import Trainer, RLlibTrainer
 from agents.trainer import TradingCNN
+
+
+# Keys of the merged `env:` section that SignalLayeredEnv accepts. Everything
+# else (legacy end-to-end keys from default.yaml) is dropped with a notice.
+# NOTE: default.yaml defines some of these (e.g. trade_penalty_coef=1.0) — a
+# stage config must pin every key it cares about, or it inherits the default.
+_ALLOWED_ENV_KEYS = frozenset({
+    "window_size", "initial_balance", "commission",
+    "risk_aversion_coef", "excess_return_coef",
+    "action_inertia_coef", "trade_penalty_coef",
+    "stop_atr_mult", "stop_cooldown_steps",
+    "min_hold_steps", "max_episode_steps",
+    "random_start", "render_mode",
+})
 
 
 def split_df(df: pd.DataFrame, ratio: float):
@@ -173,13 +191,17 @@ def main():
     trainer.save()
 
 
-def _load_crypto_df(c: dict, *, with_contracts: bool = False) -> pd.DataFrame:
+def _load_crypto_df(
+    c: dict, *, with_contracts: bool = False, required_contracts=frozenset(),
+) -> pd.DataFrame:
     """Shared crypto DB → DataFrame loader used by both paradigms.
 
     Args:
-        with_contracts: True 时跨库 join funding/OI/liquidation 到 OHLCV 并立即
-            对合约列 fillna(0) —— 避免下游 add_indicators.dropna() 误删合约起点
-            前的 OHLCV 行（与 signal_linear_baseline.load_df_from_config 对称）。
+        with_contracts: True 时跨库 join funding/OI/liquidation 到 OHLCV；先做覆盖
+            检查（required_contracts 中的数据源覆盖 <95% 直接报错），再对合约列
+            中性填充 —— 避免下游 add_indicators.dropna() 误删合约起点前的 OHLCV 行
+            （与 signal_linear_baseline.load_df_from_config 对称）。
+        required_contracts: 信号池需要的数据源集合（required_contract_sources）。
     """
     start_date = c.get("start_date", "2018-01-01 00:00:00")
     end_date = c.get("end_date", "2026-04-13 00:00:00")
@@ -225,14 +247,8 @@ def _load_crypto_df(c: dict, *, with_contracts: bool = False) -> pd.DataFrame:
         df_tf = merge_contract_data(
             df_tf, df_funding=df_funding, df_oi=df_oi, df_liq=df_liq,
         )
-        for col in (
-            "funding_rate", "sum_open_interest", "sum_open_interest_value",
-            "liq_long_usd", "liq_short_usd", "liq_total_usd",
-        ):
-            if col in df_tf.columns:
-                df_tf[col] = df_tf[col].fillna(0.0)
-        if "funding_origin" in df_tf.columns:
-            df_tf["funding_origin"] = df_tf["funding_origin"].fillna("")
+        check_contract_coverage(df_tf, required=required_contracts)
+        df_tf = neutral_fill_contract_columns(df_tf)
 
     return df_tf
 
@@ -263,30 +279,37 @@ def _train_signal_layered(cfg, train_cfg, env_cfg, backend, args) -> None:
         print("[train] candidate pool contains contract signals → enabling cross-db merge")
 
     c = cfg["crypto"]
-    df_tf = _load_crypto_df(c, with_contracts=needs_contracts)
+    df_tf = _load_crypto_df(
+        c, with_contracts=needs_contracts,
+        required_contracts=required_contract_sources(signal_cols),
+    )
     df = add_indicators(df_tf)
     df = add_signals(df)
-    df = add_contract_signals(df)
+    df = add_contract_signals(df, timeframe=c.get("timeframe", "1d"))
 
     missing = [s for s in signal_cols if s not in df.columns]
     if missing:
         raise ValueError(f"add_signals did not produce required columns: {missing}")
 
-    train_df, eval_df = split_df(df, c.get("train_ratio", 0.75))
-
-    # Drop legacy keys that default.yaml injects for the end-to-end env but
-    # SignalLayeredEnv does not accept.
-    _ALLOWED_ENV_KEYS = {
-        "window_size", "initial_balance", "commission",
-        "risk_aversion_coef", "excess_return_coef",
-        "action_inertia_coef", "trade_penalty_coef",
-        "stop_atr_mult", "stop_cooldown_steps",
-        "random_start", "render_mode",
-    }
     clean_env_cfg = {k: v for k, v in env_cfg.items() if k in _ALLOWED_ENV_KEYS}
     dropped = set(env_cfg) - _ALLOWED_ENV_KEYS
     if dropped:
         print(f"[signal_layered] ignoring legacy env keys: {sorted(dropped)}")
+
+    # Date-pinned split (v3) when `val_start` is given; the optional `test_start`
+    # slice is held out from both training and best-model selection. Falls
+    # back to the legacy ratio split otherwise.
+    if c.get("val_start"):
+        prefix = SignalLayeredEnv.warmup_rows(clean_env_cfg.get("window_size", 24))
+        sp = split_by_dates(df, c["val_start"], c.get("test_start"),
+                            prefix_rows=prefix)
+        train_df, eval_df = sp.train, sp.val
+        print(f"[split] train={len(train_df)} rows (< {c['val_start']}), "
+              f"val={len(eval_df) - prefix} rows"
+              + (f", test={len(sp.test) - prefix} rows (held out, >= {c['test_start']})"
+                 if sp.test is not None else ""))
+    else:
+        train_df, eval_df = split_df(df, c.get("train_ratio", 0.75))
 
     def make_train_env():
         return SignalLayeredEnv(train_df, signal_cols=signal_cols, **clean_env_cfg)
@@ -294,10 +317,15 @@ def _train_signal_layered(cfg, train_cfg, env_cfg, backend, args) -> None:
     def make_eval_env():
         eval_kwargs = dict(clean_env_cfg)
         eval_kwargs["random_start"] = False
+        eval_kwargs["max_episode_steps"] = None   # eval = one pass over the slice
         return SignalLayeredEnv(eval_df, signal_cols=signal_cols, **eval_kwargs)
 
     algo_kwargs = dict(train_cfg.get("algo_kwargs", {}))
     # signal-layered 观察空间是浓缩特征，走默认 MLP；不注入 TradingCNN。
+
+    algo = train_cfg["algo"]
+    if train_cfg.get("action_masking") and algo.lower() == "ppo":
+        algo = "maskable_ppo"   # sb3_contrib; env.action_masks() enforces min_hold/cooldown
 
     run_name = args.run_name or (
         f"{c['symbol'].replace('/', '')}_signal_layered_{c.get('timeframe', '4h')}"
@@ -306,12 +334,13 @@ def _train_signal_layered(cfg, train_cfg, env_cfg, backend, args) -> None:
     trainer = Trainer(
         env_fn=make_train_env,
         eval_env_fn=make_eval_env,
-        algo=train_cfg["algo"],
+        algo=algo,
         run_name=run_name,
         policy=train_cfg.get("policy", "MlpPolicy"),
         algo_kwargs=algo_kwargs,
         n_envs=train_cfg.get("n_envs", 1),
         normalize_obs=False,   # sig_* 已 ∈ [-1, 1]，state 已 clip
+        n_eval_episodes=1,     # deterministic + fixed start → extra episodes are identical
     )
     print(
         f"[SB3][signal_layered] Training {run_name} for "
@@ -344,10 +373,13 @@ def _train_gbdt(cfg: dict, args) -> None:
         print("[train] candidate pool contains contract signals → enabling cross-db merge")
 
     c = cfg["crypto"]
-    df_tf = _load_crypto_df(c, with_contracts=needs_contracts)
+    df_tf = _load_crypto_df(
+        c, with_contracts=needs_contracts,
+        required_contracts=required_contract_sources(signal_cols),
+    )
     df = add_indicators(df_tf)
     df = add_signals(df)
-    df = add_contract_signals(df)
+    df = add_contract_signals(df, timeframe=c.get("timeframe", "1d"))
 
     missing = [s for s in signal_cols if s not in df.columns]
     if missing:

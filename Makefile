@@ -1,4 +1,4 @@
-.PHONY: help install sync test train-stock train-crypto eval-stock eval-crypto plot-stock plot-crypto tb clean
+.PHONY: help install sync test train-stock train-crypto eval-stock eval-crypto plot-stock plot-crypto tb web web-install web-status web-restart web-stop web-logs clean
 
 CONFIG    := config/default.yaml
 MODEL_DIR := models/saved
@@ -19,6 +19,7 @@ help:
 	@echo "  plot-stock     绘制股票模型的回测图表"
 	@echo "  plot-crypto    绘制加密货币模型的回测图表"
 	@echo "  tb             启动 TensorBoard"
+	@echo "  web            启动 4K A股持仓与技术指标研究看板 (默认 PORT=8050)"
 	@echo "  clean          清理缓存文件"
 	@echo ""
 	@echo "可覆盖变量:"
@@ -84,8 +85,33 @@ endif
 
 # ── 工具 ────────────────────────────────────────────────────────────────────
 
+PORT ?= 8050
+HOST ?= 0.0.0.0
+WEB_SERVICE := ginkgobrain-web.service
+
 tb:
 	uv run tensorboard --logdir $(LOG_DIR)
+
+web:
+	uv run python -m web.server --host $(HOST) --port $(PORT)
+
+web-install:
+	mkdir -p $(HOME)/.config/systemd/user
+	cp scripts/systemd/$(WEB_SERVICE) $(HOME)/.config/systemd/user/$(WEB_SERVICE)
+	systemctl --user daemon-reload
+	systemctl --user enable --now $(WEB_SERVICE)
+
+web-status:
+	systemctl --user status $(WEB_SERVICE) --no-pager
+
+web-restart:
+	systemctl --user restart $(WEB_SERVICE)
+
+web-stop:
+	systemctl --user stop $(WEB_SERVICE)
+
+web-logs:
+	journalctl --user -u $(WEB_SERVICE) -n 100 -f
 
 clean:
 	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true

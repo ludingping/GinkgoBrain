@@ -1,0 +1,6 @@
+exit_reason,exits,unique_codes
+excess_consistency_below_half,150,131
+return252_nonpositive,120,111
+liquidity_below_median,13,13
+not_in_universe,13,12
+insufficient_history,9,9

@@ -1,0 +1,24 @@
+[Unit]
+Description=GinkgoBrain — A股持仓牛熊/震荡全指标 4K Web 研究终端
+After=network-online.target ssh-tunnel-vps.service
+Wants=network-online.target ssh-tunnel-vps.service
+StartLimitIntervalSec=300
+StartLimitBurst=10
+
+[Service]
+Type=simple
+WorkingDirectory=/home/davidlyu/projects/GinkgoBrain
+EnvironmentFile=-/home/davidlyu/projects/GinkgoBrain/.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/davidlyu/projects/GinkgoBrain/.venv/bin/python -m web.server --host 0.0.0.0 --port 8050
+KillMode=mixed
+KillSignal=SIGTERM
+TimeoutStopSec=15
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ginkgobrain-web
+
+[Install]
+WantedBy=default.target
