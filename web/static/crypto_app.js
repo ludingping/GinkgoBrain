@@ -415,6 +415,10 @@
     document.getElementById("activeCodePill").textContent = `BINANCE · ${c.symbol}`;
     document.getElementById("activeStockName").textContent = c.base_asset || c.symbol;
     document.getElementById("activeTfTag").textContent = `周期：${c.timeframe_label}`;
+    const jp = document.getElementById("jumpPredictBtn");
+    if (jp) {
+      jp.href = `/predict?market=crypto&symbol=${encodeURIComponent(c.symbol)}&tf=${encodeURIComponent(c.timeframe)}`;
+    }
 
     const tkTag = document.getElementById("activeTickerTag");
     if (c.ticker) {

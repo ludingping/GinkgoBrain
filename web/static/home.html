@@ -4,24 +4,25 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="dark light">
-  <title>GinkgoBrain · 多市场量化指标研究门户 (4K UHD)</title>
-  <link rel="stylesheet" href="/static/styles.css?v=4">
+  <title>GinkgoBrain · 多市场量化指标与 AI 价格预测研究门户 (4K UHD)</title>
+  <link rel="stylesheet" href="/static/styles.css?v=8">
   <style>
     body.portal-body {
       overflow-y: auto;
       min-block-size: 100dvh;
       background:
-        radial-gradient(ellipse 75% 55% at 20% 10%, rgba(59, 130, 246, 0.11), transparent),
-        radial-gradient(ellipse 70% 50% at 82% 15%, rgba(168, 85, 247, 0.11), transparent),
+        radial-gradient(ellipse 70% 50% at 15% 10%, rgba(59, 130, 246, 0.11), transparent),
+        radial-gradient(ellipse 65% 50% at 50% 14%, rgba(56, 189, 248, 0.09), transparent),
+        radial-gradient(ellipse 70% 50% at 85% 12%, rgba(168, 85, 247, 0.12), transparent),
         var(--bg-canvas);
     }
     .portal-wrap {
-      max-inline-size: 2200px;
+      max-inline-size: 2680px;
       margin: 0 auto;
-      padding: clamp(1.5rem, 3vw, 3.5rem) clamp(1.25rem, 3.5vw, 4rem);
+      padding: clamp(1.5rem, 2.8vw, 3.25rem) clamp(1.25rem, 3.2vw, 3.75rem);
       display: flex;
       flex-direction: column;
-      gap: clamp(1.5rem, 2.5vw, 2.75rem);
+      gap: clamp(1.5rem, 2.4vw, 2.6rem);
       min-block-size: 100dvh;
     }
     .portal-header {
@@ -41,8 +42,8 @@
     .portal-logo {
       display: grid;
       place-content: center;
-      inline-size: 52px;
-      block-size: 52px;
+      inline-size: 54px;
+      block-size: 54px;
       border-radius: 14px;
       background: linear-gradient(135deg, #2563eb, #7c3aed);
       color: #fff;
@@ -53,22 +54,58 @@
     }
     .portal-brand h1 {
       margin: 0 0 4px;
-      font-size: clamp(22px, 1.6vw, 32px);
+      font-size: clamp(22px, 1.55vw, 32px);
       font-weight: 800;
       letter-spacing: -0.01em;
     }
     .portal-brand p {
       margin: 0;
-      font-size: clamp(13.5px, 0.9vw, 16px);
+      font-size: clamp(13.5px, 0.88vw, 16px);
       color: var(--text-secondary);
     }
+    .portal-header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.7rem;
+    }
+    .kronos-srv-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12.8px;
+      font-weight: 700;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      text-decoration: none;
+    }
+    .kronos-srv-pill.online {
+      color: #10b981;
+      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.11);
+    }
+    .kronos-srv-pill.offline {
+      color: #f59e0b;
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.11);
+    }
+
+    /* ── Three-Terminal 4K Navigation Grid ── */
     .portal-cards {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: clamp(1.25rem, 2vw, 2.25rem);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(1.25rem, 1.8vw, 2.1rem);
       flex: 1 1 auto;
     }
-    @media (max-width: 1100px) {
+    @media (max-width: 1500px) {
+      .portal-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 980px) {
       .portal-cards {
         grid-template-columns: minmax(0, 1fr);
       }
@@ -78,8 +115,8 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 1.5rem;
-      padding: clamp(1.5rem, 2.2vw, 2.6rem);
+      gap: 1.45rem;
+      padding: clamp(1.45rem, 2vw, 2.35rem);
       border-radius: 18px;
       background: var(--bg-surface);
       border: 1.5px solid var(--border-strong);
@@ -95,16 +132,20 @@
     .terminal-card.crypto:hover {
       border-color: #f59e0b;
     }
+    .terminal-card.predict:hover {
+      border-color: #38bdf8;
+    }
     .tc-top {
       display: flex;
       flex-direction: column;
-      gap: 1.1rem;
+      gap: 1.05rem;
     }
     .tc-badge-row {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 1rem;
+      gap: 0.6rem;
     }
     .tc-market-pill {
       display: inline-flex;
@@ -112,7 +153,7 @@
       gap: 8px;
       padding: 5px 13px;
       border-radius: 999px;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 800;
       letter-spacing: 0.03em;
     }
@@ -126,46 +167,55 @@
       background: rgba(245, 158, 11, 0.14);
       border: 1px solid rgba(245, 158, 11, 0.35);
     }
+    .tc-market-pill.ai {
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+    }
+    html[data-theme="light"] .tc-market-pill.ai {
+      color: #0369a1;
+      border-color: #0284c7;
+    }
     .tc-title {
       margin: 0;
-      font-size: clamp(22px, 1.5vw, 30px);
+      font-size: clamp(21px, 1.4vw, 28px);
       font-weight: 800;
     }
     .tc-desc {
       margin: 0;
-      font-size: clamp(14px, 0.92vw, 16.5px);
+      font-size: clamp(13.8px, 0.88vw, 16px);
       line-height: 1.65;
       color: var(--text-secondary);
     }
     .tc-kpi-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 0.85rem;
-      padding: 1rem 1.15rem;
+      gap: 0.8rem;
+      padding: 0.95rem 1.05rem;
       border-radius: 12px;
       background: var(--bg-elevated);
       border: 1px solid var(--border-subtle);
     }
     .tc-kpi span {
       display: block;
-      font-size: 12.5px;
+      font-size: 12px;
       color: var(--text-muted);
       margin-block-end: 4px;
     }
     .tc-kpi strong {
-      font-size: clamp(16px, 1.15vw, 22px);
+      font-size: clamp(15px, 1.05vw, 20px);
       font-weight: 800;
       font-family: "JetBrains Mono", ui-monospace, monospace;
     }
     .tc-features {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.5rem;
+      gap: 0.45rem;
     }
     .tc-feat {
       padding: 4px 10px;
       border-radius: 6px;
-      font-size: 13px;
+      font-size: 12.6px;
       font-weight: 600;
       background: var(--bg-canvas);
       border: 1px solid var(--border-subtle);
@@ -174,29 +224,29 @@
     .tc-holdings-block {
       display: flex;
       flex-direction: column;
-      gap: 0.55rem;
+      gap: 0.5rem;
     }
     .tc-holdings-label {
-      font-size: 12.5px;
+      font-size: 12.2px;
       font-weight: 700;
       color: var(--text-muted);
     }
     .tc-holding-links {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.5rem;
+      gap: 0.45rem;
     }
     .tc-holding-chip {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 5px 11px;
+      padding: 5px 10px;
       border-radius: 8px;
       background: var(--bg-elevated);
       border: 1px solid var(--border-strong);
       color: var(--text-primary);
       text-decoration: none;
-      font-size: 13px;
+      font-size: 12.6px;
       font-weight: 600;
       transition: background-color 0.12s ease, border-color 0.12s ease;
     }
@@ -224,6 +274,9 @@
     .tc-enter-btn.cc {
       background: linear-gradient(135deg, #d97706, #7c3aed);
     }
+    .tc-enter-btn.ai {
+      background: linear-gradient(135deg, #0284c7, #7c3aed);
+    }
     .tc-enter-btn:hover {
       filter: brightness(1.08);
     }
@@ -245,11 +298,21 @@
       <div class="portal-brand">
         <div class="portal-logo" aria-hidden="true">GB</div>
         <div>
-          <h1>GinkgoBrain · 多市场量化状态与技术指标研究门户</h1>
-          <p>适配 3840×2160 (4K UHD) · 严格无未来函数因果计算 · 观察市场牛熊与震荡状态，不直接映射自动交易指令</p>
+          <h1>GinkgoBrain · 多市场量化状态与 AI 融合预测研究门户</h1>
+          <p>适配 3840×2160 (4K UHD) · 严格无未来函数因果计算 · 三大独立研究终端一键直达</p>
         </div>
       </div>
-      <div style="display:flex;align-items:center;gap:0.75rem">
+      <div class="portal-header-actions">
+        <a
+          href="http://192.168.1.69:7070/api/docs"
+          target="_blank"
+          rel="noopener"
+          class="kronos-srv-pill"
+          id="kronosHeaderBadge"
+          title="点击查看局域网 Kronos 服务 API 文档 (192.168.1.69:7070)"
+        >
+          正在检测 Kronos GPU 服务...
+        </a>
         <span class="principle-badge" id="fgHeaderBadge" style="font-size:13px;padding:5px 12px">加密情绪加载中...</span>
         <button type="button" class="action-btn" id="portalThemeBtn" style="font-size:13px;padding:6px 14px">亮色主题</button>
       </div>
@@ -261,11 +324,11 @@
         <div class="tc-top">
           <div class="tc-badge-row">
             <span class="tc-market-pill cn">CN A-SHARES · 沪深A股</span>
-            <span class="sub-pill" style="font-size:12px">前复权日线 · 申万行业 · 多账户合并</span>
+            <span class="sub-pill" style="font-size:12px">前复权日线 · 申万行业 · 实盘 B/S</span>
           </div>
           <h2 class="tc-title">A股持仓牛熊 / 震荡全指标研究终端</h2>
           <p class="tc-desc">
-            深度结合数据库 <code>positions</code> 沪深 A 股实盘持仓列表（支持平安/华泰/华宝多账户自动合并及全库 6,500+ 个股检索），通过巨幅前复权 K 线主舞台与纵向四层宽幅指标面板，全方位展示方向、动量背离、布林压缩、量价确认与趋势/震荡回归状态。
+            深度结合数据库 <code>positions</code> 与 <code>orders</code> 沪深 A 股实盘持仓及买卖记录（支持多账户自动合并及全库 6,500+ 个股检索），通过巨幅前复权 K 线主舞台与纵向四层宽幅指标面板，全方位展示方向、动量背离、布林压缩、量价确认与趋势/震荡回归状态。
           </p>
 
           <div class="tc-kpi-grid">
@@ -284,7 +347,7 @@
           </div>
 
           <div class="tc-features">
-            <span class="tc-feat">1. 方向层：SMA20/50/200/250 · MACD · 唐奇安20</span>
+            <span class="tc-feat">1. 方向层：SMA20/50/200/250 · MACD · 唐奇安20 · 实盘B/S</span>
             <span class="tc-feat">2. 动量层：RSI14 · KDJ9 · CCI20 · ROC20 因果背离</span>
             <span class="tc-feat">3. 波动层：BB20 · BW 126d Squeeze · NATR14</span>
             <span class="tc-feat">4. 量价层：OBV · MFI14 · 20日量比</span>
@@ -292,7 +355,7 @@
           </div>
 
           <div class="tc-holdings-block">
-            <span class="tc-holdings-label">点击在持标的直达该股研究面板：</span>
+            <span class="tc-holdings-label">点击在持标的直达该股指标终端：</span>
             <div class="tc-holding-links" id="cnHoldingsChips">
               <span class="txt-muted">正在读取数据库持仓...</span>
             </div>
@@ -309,12 +372,12 @@
       <article class="terminal-card crypto">
         <div class="tc-top">
           <div class="tc-badge-row">
-            <span class="tc-market-pill cc">CRYPTO · 币安现货 &amp; U本位永续合约</span>
+            <span class="tc-market-pill cc">CRYPTO · 币安现货 &amp; 永续合约</span>
             <span class="sub-pill" style="font-size:12px">1D / 4H / 1H 多周期 · 衍生品微结构</span>
           </div>
           <h2 class="tc-title">加密货币多周期 &amp; 合约衍生品研究终端</h2>
           <p class="tc-desc">
-            针对 7×24h 加密资产特性独立设计，整合币安现货与合约实盘持仓，支持 <code>1D / 4H / 1H</code> 多周期无缝切换；除全套趋势、动量背离与波动压缩技术指标外，专设<strong>合约衍生品与市场情绪层</strong>（永续资金费率、未平仓量 OI、多空强平爆仓、大户多空比与恐慌贪婪指数）。
+            针对 7×24h 加密资产独立设计，整合币安现货与合约实盘持仓及买卖成交点，支持 <code>1D / 4H / 1H</code> 多周期无缝切换；主图支持一键叠加恐慌贪婪指数曲线，专设<strong>合约衍生品与市场情绪层</strong>（永续资金费率、未平仓量 OI、多空强平爆仓与大户多空比）。
           </p>
 
           <div class="tc-kpi-grid">
@@ -333,7 +396,7 @@
           </div>
 
           <div class="tc-features">
-            <span class="tc-feat">多周期 K 线：1D 日线 · 4H 策略周期 · 1H 小时线</span>
+            <span class="tc-feat">多周期 K 线：1D 日线 · 4H 策略周期 · 1H 小时线 · 主图情绪开关</span>
             <span class="tc-feat">衍生品专属：永续资金费率 (bp/年化) · 未平仓量 OI ($)</span>
             <span class="tc-feat">流动性出清：多空强平爆仓额 &amp; 净不平衡度</span>
             <span class="tc-feat">多空情绪：大户持仓比 · 全市场人数比 · 恐慌贪婪指数</span>
@@ -341,7 +404,7 @@
           </div>
 
           <div class="tc-holdings-block">
-            <span class="tc-holdings-label">点击在持币种直达该币研究面板：</span>
+            <span class="tc-holdings-label">点击在持币种直达该币指标终端：</span>
             <div class="tc-holding-links" id="ccHoldingsChips">
               <span class="txt-muted">正在读取数据库持仓...</span>
             </div>
@@ -353,10 +416,63 @@
           <span aria-hidden="true">→</span>
         </a>
       </article>
+
+      <!-- Terminal 3: Kronos × LightGBM 融合价格预测终端 -->
+      <article class="terminal-card predict">
+        <div class="tc-top">
+          <div class="tc-badge-row">
+            <span class="tc-market-pill ai">AI FORECAST · 大模型特征 + 树模型</span>
+            <span class="sub-pill" style="font-size:12px">Kronos GPU × LightGBM 严格无未来</span>
+          </div>
+          <h2 class="tc-title">Kronos × LightGBM 融合价格预测终端</h2>
+          <p class="tc-desc">
+            调用局域网 GPU 服务 (<code>192.168.1.69:7070</code>) 将 <strong>Kronos 时序基座大模型</strong>作为特征提取器，提取未来 K 线<strong>涨幅、波动率、实体比例与上下影线结构</strong>共 14 项前瞻形态因子，联合 27+ 项传统因果量价因子训练正则化 <strong>LightGBM</strong>，同屏展示双轨预测图、分位置信带与三方样本外消融对比。
+          </p>
+
+          <div class="tc-kpi-grid">
+            <div class="tc-kpi">
+              <span>Kronos 基座状态</span>
+              <strong id="aiModelName">--</strong>
+            </div>
+            <div class="tc-kpi">
+              <span>推理加速设备</span>
+              <strong id="aiDeviceName">--</strong>
+            </div>
+            <div class="tc-kpi">
+              <span>融合因子体系</span>
+              <strong>14 + 27 维</strong>
+            </div>
+          </div>
+
+          <div class="tc-features">
+            <span class="tc-feat">Kronos 前瞻因子：未来涨幅 · 逐根波动率 · K线实体/影线比</span>
+            <span class="tc-feat">树模型融合：Huber 期望回归 + P15/P85 分位数置信扇区 + 上涨概率</span>
+            <span class="tc-feat">消融验证：严格 H 期标签隔离对比“单用 Kronos / 传统树 / 融合模型”</span>
+            <span class="tc-feat">跨市场多周期：同时支持沪深 A 股全库个股与加密 1D / 4H / 1H</span>
+            <span class="tc-feat">增量缓存加速：历史闭合 K 线特征持久化缓存，二次复盘秒级响应</span>
+          </div>
+
+          <div class="tc-holdings-block">
+            <span class="tc-holdings-label">一键带标的启动融合价格预测终端：</span>
+            <div class="tc-holding-links" id="aiQuickPredictChips">
+              <a class="tc-holding-chip" href="/predict?market=cnstock&amp;symbol=002594"><span class="code-mono">002594</span><span>比亚迪</span></a>
+              <a class="tc-holding-chip" href="/predict?market=cnstock&amp;symbol=300866"><span class="code-mono">300866</span><span>安克创新</span></a>
+              <a class="tc-holding-chip" href="/predict?market=crypto&amp;symbol=BTC%2FUSDT&amp;tf=1d"><span class="code-mono">BTC/USDT 1D</span></a>
+              <a class="tc-holding-chip" href="/predict?market=crypto&amp;symbol=ETH%2FUSDT&amp;tf=4h"><span class="code-mono">ETH/USDT 4H</span></a>
+              <a class="tc-holding-chip" href="/predict?market=crypto&amp;symbol=HYPE%2FUSDT&amp;tf=4h"><span class="code-mono">HYPE/USDT 4H</span></a>
+            </div>
+          </div>
+        </div>
+
+        <a href="/predict" class="tc-enter-btn ai">
+          <span>进入 Kronos × LightGBM 价格预测终端</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </article>
     </main>
 
     <footer class="portal-footer">
-      <span>数据源：PostgreSQL / TimescaleDB (<code>ginkgo_bole</code> 实盘持仓表、前复权日线及币安多周期 K 线与合约高频聚合)</span>
+      <span>数据源：PostgreSQL / TimescaleDB (<code>ginkgo_bole</code>) + 局域网 Kronos 时序基座大模型服务 (<code>http://192.168.1.69:7070</code>)</span>
       <span>GinkgoBrain Research Suite · 局域网已就绪</span>
     </footer>
   </div>
@@ -404,6 +520,21 @@
                   `<a class="tc-holding-chip" href="/cnstock?code=${encodeURIComponent(h.code)}"><span class="code-mono">${h.code}</span><span>${h.name}</span></a>`
               )
               .join("");
+
+            const aiChips = [];
+            for (const h of (cn.top_holdings || []).slice(0, 3)) {
+              aiChips.push(
+                `<a class="tc-holding-chip" href="/predict?market=cnstock&symbol=${encodeURIComponent(h.code)}"><span class="code-mono">${h.code}</span><span>${h.name}</span></a>`
+              );
+            }
+            for (const h of (d.crypto?.top_holdings || []).slice(0, 3)) {
+              aiChips.push(
+                `<a class="tc-holding-chip" href="/predict?market=crypto&symbol=${encodeURIComponent(h.code)}&tf=4h"><span class="code-mono">${h.code} 4H</span></a>`
+              );
+            }
+            if (aiChips.length) {
+              document.getElementById("aiQuickPredictChips").innerHTML = aiChips.join("");
+            }
           }
 
           if (d.crypto) {
@@ -429,6 +560,26 @@
           if (d.fear_greed) {
             document.getElementById("fgHeaderBadge").textContent =
               `加密恐慌贪婪指数：${d.fear_greed.value} / 100 (${d.fear_greed.classification} · ${d.fear_greed.date})`;
+          }
+        })
+        .catch(() => {});
+
+      fetch("/api/kronos/status")
+        .then((r) => r.json())
+        .then((st) => {
+          const badge = document.getElementById("kronosHeaderBadge");
+          if (st.online) {
+            const mName = st.current_model?.name || st.current_model?.key || "未加载";
+            const dev = st.current_model?.device || "--";
+            badge.className = "kronos-srv-pill online";
+            badge.textContent = `● Kronos 在线 · ${mName} @ ${dev}`;
+            document.getElementById("aiModelName").textContent = mName;
+            document.getElementById("aiDeviceName").textContent = dev.toUpperCase();
+          } else {
+            badge.className = "kronos-srv-pill offline";
+            badge.textContent = "○ Kronos 局域网服务未连接";
+            document.getElementById("aiModelName").textContent = "离线";
+            document.getElementById("aiDeviceName").textContent = "--";
           }
         })
         .catch(() => {});

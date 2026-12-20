@@ -19,7 +19,15 @@ from web.crypto_service import (
     get_portal_overview_payload,
     list_available_crypto_symbols,
 )
+from web.kronos_lgbm_service import (
+    KronosClient,
+    get_prediction_job,
+    run_kronos_lgbm_pipeline,
+    start_prediction_job,
+)
 from web.service import (
+    _fetch_raw_ashare_positions,
+    aggregate_holdings,
     clear_caches,
     get_holdings_payload,
     get_stock_detail_payload,
@@ -172,6 +180,103 @@ async def handle_refresh(_request: web.Request) -> web.Response:
     return _json_response({"status": "cleared"})
 
 
+# ── Kronos Feature Extractor + LightGBM Hybrid Forecast API Handlers ─────────
+async def handle_kronos_status(request: web.Request) -> web.Response:
+    kronos_url = request.query.get("url", "").strip() or None
+    client = KronosClient(base_url=kronos_url)
+    st = await asyncio.to_thread(client.get_status)
+    return _json_response(st)
+
+
+async def handle_kronos_load_model(request: web.Request) -> web.Response:
+    try:
+        body = await request.json()
+    except Exception:
+        return _json_response({"error": "invalid JSON payload"}, status=400)
+    model_key = str(body.get("model_key", "kronos-base")).strip()
+    device = str(body.get("device", "cuda:0")).strip()
+    kronos_url = str(body.get("kronos_url", "")).strip() or None
+    try:
+        client = KronosClient(base_url=kronos_url)
+        await asyncio.to_thread(client.load_model, model_key, device)
+        st = await asyncio.to_thread(client.get_status)
+        return _json_response(st)
+    except Exception as exc:
+        return _json_response({"error": str(exc)}, status=500)
+
+
+def _load_forecast_targets() -> dict[str, Any]:
+    raw_cn = _fetch_raw_ashare_positions()
+    agg_cn = aggregate_holdings(raw_cn, scope="ALL", include_indicators=False)
+    cn_items = [
+        {
+            "symbol": it["security_code"],
+            "name": it["security_name"],
+            "status": it["status"],
+        }
+        for it in agg_cn.get("items", [])
+    ]
+    cc_syms = list_available_crypto_symbols()
+    return {
+        "cnstock": cn_items,
+        "crypto": cc_syms,
+    }
+
+
+async def handle_kronos_targets(_request: web.Request) -> web.Response:
+    try:
+        payload = await asyncio.to_thread(_load_forecast_targets)
+        return _json_response(payload)
+    except Exception as exc:
+        return _json_response({"error": str(exc)}, status=500)
+
+
+async def handle_kronos_predict(request: web.Request) -> web.Response:
+    try:
+        body = await request.json()
+    except Exception:
+        return _json_response({"error": "invalid JSON payload"}, status=400)
+
+    market = str(body.get("market", "cnstock")).strip().lower()
+    if market not in {"cnstock", "crypto"}:
+        return _json_response({"error": f"invalid market: {market}"}, status=400)
+    symbol = str(body.get("symbol", "")).strip()
+    if not symbol:
+        return _json_response({"error": "missing symbol"}, status=400)
+
+    params = {
+        "market": market,
+        "symbol": symbol,
+        "timeframe": str(body.get("timeframe", "1d")).strip().lower(),
+        "horizon": int(body.get("horizon", 5)),
+        "window_bars": int(body.get("window_bars", 200)),
+        "lookback": int(body.get("lookback", 240)),
+        "model_key": str(body.get("model_key", "kronos-base")).strip(),
+        "sample_count": int(body.get("sample_count", 2)),
+        "temperature": float(body.get("temperature", 0.6)),
+        "force_reextract": bool(body.get("force_reextract", False)),
+        "kronos_url": str(body.get("kronos_url", "")).strip() or None,
+    }
+
+    if bool(body.get("sync", False)):
+        try:
+            res = await asyncio.to_thread(run_kronos_lgbm_pipeline, **params)
+            return _json_response({"status": "done", "result": res})
+        except Exception as exc:
+            return _json_response({"error": str(exc)}, status=500)
+
+    job_info = start_prediction_job(params)
+    return _json_response(job_info, status=202)
+
+
+async def handle_kronos_job_status(request: web.Request) -> web.Response:
+    job_id = request.match_info.get("job_id", "").strip()
+    job = get_prediction_job(job_id)
+    if not job:
+        return _json_response({"error": f"job not found: {job_id}"}, status=404)
+    return _json_response(job)
+
+
 # ── HTML Page Routes ─────────────────────────────────────────────────────────
 async def handle_home_page(_request: web.Request) -> web.FileResponse:
     return _html_file("home.html")
@@ -185,12 +290,17 @@ async def handle_crypto_page(_request: web.Request) -> web.FileResponse:
     return _html_file("crypto.html")
 
 
+async def handle_predict_page(_request: web.Request) -> web.FileResponse:
+    return _html_file("predict.html")
+
+
 def create_app() -> web.Application:
     app = web.Application()
     # Pages
     app.router.add_get("/", handle_home_page)
     app.router.add_get("/cnstock", handle_cnstock_page)
     app.router.add_get("/crypto", handle_crypto_page)
+    app.router.add_get("/predict", handle_predict_page)
     # Shared APIs
     app.router.add_get("/api/health", handle_health)
     app.router.add_get("/api/overview", handle_overview)
@@ -203,6 +313,12 @@ def create_app() -> web.Application:
     app.router.add_get("/api/crypto/holdings", handle_crypto_holdings)
     app.router.add_get("/api/crypto/detail", handle_crypto_detail)
     app.router.add_get("/api/crypto/symbols", handle_crypto_symbols)
+    # Kronos + LightGBM Hybrid Forecast APIs
+    app.router.add_get("/api/kronos/status", handle_kronos_status)
+    app.router.add_post("/api/kronos/load-model", handle_kronos_load_model)
+    app.router.add_get("/api/kronos/targets", handle_kronos_targets)
+    app.router.add_post("/api/kronos/predict", handle_kronos_predict)
+    app.router.add_get("/api/kronos/jobs/{job_id}", handle_kronos_job_status)
 
     if STATIC_DIR.is_dir():
         app.router.add_static("/static/", path=STATIC_DIR, name="static")

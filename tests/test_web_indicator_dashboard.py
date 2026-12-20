@@ -16,6 +16,12 @@ from web.crypto_service import (
     clear_crypto_caches,
     describe_crypto_derivatives,
 )
+from web.kronos_lgbm_service import (
+    KRONOS_FEATURE_META,
+    build_traditional_feature_frame,
+    extract_kronos_features_from_preds,
+    train_and_forecast_hybrid_lgbm,
+)
 from web.server import create_app
 from web.service import (
     CachedStockComputation,
@@ -278,6 +284,32 @@ def test_http_routes_serve_index_static_and_json_apis(monkeypatch):
         "web.server.list_available_crypto_symbols",
         lambda: [{"symbol": "BTC/USDT", "bars_1d": 2168, "first_date": "2021-01-01", "last_date": "2026-12-08", "has_kline": True}],
     )
+    monkeypatch.setattr(
+        "web.server.KronosClient.get_status",
+        lambda self: {
+            "online": True,
+            "base_url": "http://192.168.1.69:7070",
+            "loaded": True,
+            "current_model": {"key": "kronos-small", "name": "Kronos-small", "device": "cuda:0", "context_length": 512},
+            "available_models": {},
+            "message": "OK",
+        },
+    )
+    monkeypatch.setattr(
+        "web.server._load_forecast_targets",
+        lambda: {
+            "cnstock": [{"symbol": "002594", "name": "比亚迪", "status": "OPEN"}],
+            "crypto": [{"symbol": "BTC/USDT", "bars_1d": 2168, "first_date": "2021-01-01", "last_date": "2026-12-08", "has_kline": True}],
+        },
+    )
+    monkeypatch.setattr(
+        "web.server.start_prediction_job",
+        lambda params: {"job_id": "testjob123", "status": "running", "percent": 5, "message": "started"},
+    )
+    monkeypatch.setattr(
+        "web.server.get_prediction_job",
+        lambda jid: {"job_id": jid, "status": "running", "percent": 42, "message": "extracting"} if jid == "testjob123" else None,
+    )
 
     async def _run():
         app = create_app()
@@ -286,12 +318,45 @@ def test_http_routes_serve_index_static_and_json_apis(monkeypatch):
             assert r_health.status == 200
             assert (await r_health.json())["status"] == "ok"
 
-            # 1. Home Portal Navigation Page
+            # 1. Home Portal 3-Terminal Navigation Page & Dedicated /predict Terminal
             r_home = await client.get("/")
             assert r_home.status == 200
             home_html = await r_home.text()
             assert 'href="/cnstock"' in home_html
             assert 'href="/crypto"' in home_html
+            assert 'href="/predict"' in home_html
+
+            r_pred = await client.get("/predict")
+            assert r_pred.status == 200
+            pred_html = await r_pred.text()
+            assert 'id="kronosPredictForm"' in pred_html
+            assert 'id="predictProgressBar"' in pred_html
+            assert 'id="kronosForecastCanvas"' in pred_html
+            assert 'id="kronosCumCanvas"' in pred_html
+            assert "predict_app.js" in pred_html
+
+            r_hpjs = await client.get("/static/predict_app.js")
+            assert r_hpjs.status == 200
+            hp_txt = await r_hpjs.text()
+            assert "drawForecastCanvas" in hp_txt
+            assert "drawOosCumulativeCanvas" in hp_txt
+            assert "renderAblationTable" in hp_txt
+
+            r_kst = await client.get("/api/kronos/status")
+            assert r_kst.status == 200
+            assert (await r_kst.json())["online"] is True
+
+            r_ktg = await client.get("/api/kronos/targets")
+            assert r_ktg.status == 200
+            assert (await r_ktg.json())["cnstock"][0]["symbol"] == "002594"
+
+            r_kpr = await client.post("/api/kronos/predict", json={"market": "cnstock", "symbol": "002594", "horizon": 5})
+            assert r_kpr.status == 202
+            assert (await r_kpr.json())["job_id"] == "testjob123"
+
+            r_kjb = await client.get("/api/kronos/jobs/testjob123")
+            assert r_kjb.status == 200
+            assert (await r_kjb.json())["percent"] == 42
 
             # 2. A-share Terminal Page
             r_cn = await client.get("/cnstock")
@@ -513,3 +578,111 @@ def test_align_orders_to_kline_bars_ashare_and_crypto_buckets():
     assert res_cc["summary"]["view_orders"] == 1
     assert res_cc["markers"][0]["bar_index"] == 0
     assert res_cc["by_bar"]["0"][0]["account_name"] == "币安合约"
+
+
+def test_kronos_feature_extraction_and_purged_hybrid_lightgbm_pipeline():
+    # 1. Verify Kronos future K-line factor extractor (returns, volatility, body/wick ratios)
+    preds = [
+        {"timestamp": "2026-12-21T15:00:00+08:00", "open": 100.0, "high": 103.0, "low": 99.0, "close": 102.0, "volume": 1500.0},
+        {"timestamp": "2026-12-22T15:00:00+08:00", "open": 102.0, "high": 105.0, "low": 101.0, "close": 104.0, "volume": 1800.0},
+        {"timestamp": "2026-12-23T15:00:00+08:00", "open": 104.0, "high": 106.0, "low": 102.0, "close": 105.0, "volume": 1600.0},
+    ]
+    kf = extract_kronos_features_from_preds(anchor_close=100.0, anchor_vol_ma20=1000.0, pred_klines=preds)
+    assert set(kf.keys()) == set(KRONOS_FEATURE_META.keys())
+    assert math.isclose(kf["kronos_ret_1_pct"], 2.0, rel_tol=1e-4)
+    assert math.isclose(kf["kronos_ret_h_pct"], 5.0, rel_tol=1e-4)
+    assert kf["kronos_up_bar_ratio"] == 1.0
+    # Each bar has span=4.0; body sizes 2, 2, 1 -> mean body_ratio = (0.5 + 0.5 + 0.25)/3 = 0.41667
+    assert math.isclose(kf["kronos_body_ratio"], (0.5 + 0.5 + 0.25) / 3.0, rel_tol=1e-3)
+    assert kf["kronos_signed_body"] > 0
+
+    # 2. Verify Hybrid LightGBM training, purged OOS ablation, and live forecast serialization
+    raw = _make_synthetic_raw_kline(320)
+    clean_df, _ = prepare_clean_kline_frame(raw, "002594")
+    full_df, _ = compute_full_indicators_from_frame(clean_df)
+    trad_full = build_traditional_feature_frame(full_df, is_crypto=False)
+
+    window = 110
+    horizon = 5
+    sub_trad = trad_full.tail(window).reset_index(drop=True)
+    sub_closes = pd.Series(full_df["close"].tail(window).to_numpy(dtype=float))
+    sub_dates = [ts.strftime("%Y-%m-%d") for ts in full_df.index[-window:]]
+
+    rng = np.random.default_rng(7)
+    syn_kr_rows = []
+    for i in range(window):
+        # Inject synthetic noisy Kronos factors
+        drift = float(rng.normal(0.3, 1.8))
+        syn_kr_rows.append(
+            {
+                "kronos_ret_h_pct": drift,
+                "kronos_ret_1_pct": drift * 0.3,
+                "kronos_slope_pct": drift / horizon,
+                "kronos_up_bar_ratio": 0.6 if drift > 0 else 0.4,
+                "kronos_ret_std_pct": float(abs(rng.normal(1.2, 0.3))),
+                "kronos_range_pct": float(abs(rng.normal(4.2, 0.9))),
+                "kronos_upside_pct": max(0.2, drift + 1.8),
+                "kronos_downside_pct": min(-0.2, drift - 1.8),
+                "kronos_skew_ratio": float(np.clip(drift / 4.0, -0.9, 0.9)),
+                "kronos_body_ratio": float(rng.uniform(0.3, 0.75)),
+                "kronos_signed_body": float(np.clip(drift / 5.0, -0.8, 0.8)),
+                "kronos_upper_wick_ratio": 0.22,
+                "kronos_lower_wick_ratio": 0.24,
+                "kronos_vol_ratio": float(rng.uniform(0.8, 1.4)),
+            }
+        )
+    comb = pd.concat([pd.DataFrame(syn_kr_rows), sub_trad], axis=1)
+    last_c = float(sub_closes.iloc[-1])
+    live_preds = [
+        {
+            "timestamp": f"2026-12-2{j}T15:00:00+08:00",
+            "open": last_c * (1 + 0.002 * (j - 1)),
+            "high": last_c * (1 + 0.008 * j),
+            "low": last_c * (1 - 0.006 * j),
+            "close": last_c * (1 + 0.003 * j),
+            "volume": 2_000_000.0,
+        }
+        for j in range(1, horizon + 1)
+    ]
+
+    out = train_and_forecast_hybrid_lgbm(
+        comb,
+        sub_closes,
+        sub_dates,
+        live_preds,
+        horizon=horizon,
+        market="cnstock",
+        timeframe="1d",
+        price_digits=2,
+    )
+    fc = out["forecast"]
+    assert len(fc["future_bars"]) == horizon
+    assert "kronos_ema2_close" in fc["future_bars"][0]
+    assert "kronos_ema2_ret_pct" in fc["future_bars"][0]
+    assert fc["q15_target_price"] <= fc["hybrid_target_price"] <= fc["q85_target_price"]
+    assert 0.0 <= fc["bull_prob_pct"] <= 100.0
+
+    # Verify Primary Recommended Signal (Kronos + EMA2 Asymmetric Three-State)
+    ps = fc["primary_signal"]
+    assert ps["ema_span"] == 2
+    assert ps["entry_thr_pct"] == 0.50
+    assert ps["exit_thr_pct"] == -0.80
+    assert ps["target_pos"] in {0, 1}
+    assert ps["action"] in {"BUY_ENTER", "HOLD_LONG", "SELL_EXIT", "WAIT_CASH"}
+
+    # Verify T+1 Strategy Simulation & OOS EMA2 Ablation
+    assert "kronos_ema2" in out["ablation"]
+    assert "kronos_ema2_ret_pct" in out["oos_curve"]
+    sim = out["strategy_sim"]
+    assert sim["days"] > 15
+    for k_sim in ("kronos_ema2_asym", "pure_kronos_stance", "hybrid_stance", "buy_and_hold"):
+        assert len(sim[k_sim]["nav_net"]) == sim["days"]
+        assert len(sim[k_sim]["positions"]) == sim["days"]
+
+    assert out["ablation"]["embargo_bars"] == horizon
+    assert out["ablation"]["oos_eval_samples"] > 15
+    share_sum = out["feature_importance"]["kronos_share_pct"] + out["feature_importance"]["traditional_share_pct"]
+    assert math.isclose(share_sum, 100.0, abs_tol=0.3)
+
+    # Strict finite JSON check
+    json.dumps(out, allow_nan=False)

@@ -16,6 +16,7 @@
           <a href="/" class="nav-pill" title="返回研究门户首页">⌂ 首页</a>
           <a href="/cnstock" class="nav-pill">A股终端</a>
           <a href="/crypto" class="nav-pill active" aria-current="page">加密货币终端</a>
+          <a href="/predict" class="nav-pill">AI价格预测</a>
         </nav>
         <div class="brand-titles">
           <h1>加密货币多周期 &amp; 衍生品研究终端</h1>
@@ -177,6 +178,7 @@
               <button type="button" id="unlockDayBtn" aria-label="解除时间点锁定">×</button>
             </span>
             <span class="interaction-hint">滚轮缩放 · 拖拽平移 · 双击复位 · 点击任意图表锁定 K 线</span>
+            <a href="/predict?market=crypto" class="mini-btn" id="jumpPredictBtn" style="text-decoration:none;color:#38bdf8;border-color:rgba(56,189,248,0.45);font-weight:700" title="在 Kronos×LightGBM 价格预测终端中预测当前币种与周期">⚡ AI预测该币</a>
             <button type="button" class="mini-btn" id="resetZoomBtn">复位缩放</button>
           </div>
         </div>
@@ -453,7 +455,7 @@
     </main>
   </div>
 
-  <script src="/static/crypto_charts.js?v=6" defer></script>
-  <script src="/static/crypto_app.js?v=6" defer></script>
+  <script src="/static/crypto_charts.js?v=8" defer></script>
+  <script src="/static/crypto_app.js?v=8" defer></script>
 </body>
 </html>

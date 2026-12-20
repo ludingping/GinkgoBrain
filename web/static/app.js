@@ -498,6 +498,10 @@
     const st = detail.stock;
     document.getElementById("activeCodePill").textContent = `${st.exchange_code || "CN"}.${st.stock_code}`;
     document.getElementById("activeStockName").textContent = st.stock_name || st.stock_code;
+    const jp = document.getElementById("jumpPredictBtn");
+    if (jp) {
+      jp.href = `/predict?market=cnstock&symbol=${encodeURIComponent(st.stock_code)}`;
+    }
 
     const indTag = document.getElementById("activeIndustryTag");
     if (st.industry_name) {

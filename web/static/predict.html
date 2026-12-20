@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <title>Kronos-base (EMA2主信号) × LightGBM 双引擎价格预测终端 | GinkgoBrain 4K</title>
+  <link rel="stylesheet" href="/static/styles.css?v=9">
+  <style>
+    body.predict-terminal-body {
+      overflow-y: auto;
+      min-block-size: 100dvh;
+      background: var(--bg-canvas);
+    }
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      inline-size: 1px !important;
+      block-size: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+    .predict-shell {
+      display: flex;
+      flex-direction: column;
+      min-block-size: 100dvh;
+      gap: 6px;
+      padding-block-end: 12px;
+    }
+    .kronos-srv-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      text-decoration: none;
+    }
+    .kronos-srv-pill.online {
+      color: #10b981;
+      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.12);
+    }
+    .kronos-srv-pill.offline {
+      color: #f59e0b;
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    /* ── Top Control Deck ── */
+    .predict-control-deck {
+      margin: 0 8px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .predict-form-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1.35fr 0.78fr 0.85fr 1.08fr 1.22fr 0.78fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+    @media (max-width: 1750px) {
+      .predict-form-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 920px) {
+      .predict-form-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .pred-field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-inline-size: 0;
+    }
+    .pred-field label,
+    .pred-fieldset legend {
+      font-size: 11.8px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+    .pred-fieldset {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      min-inline-size: 0;
+    }
+    .pred-radio-group {
+      display: flex;
+      gap: 5px;
+      margin-block-start: 3px;
+    }
+    .pred-radio-item {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px 10px;
+      min-block-size: 34px;
+      border-radius: 7px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      flex: 1 1 0;
+    }
+    .pred-radio-item input[type="radio"] {
+      accent-color: #10b981;
+      margin: 0;
+    }
+    .pred-input,
+    .pred-select {
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      min-block-size: 34px;
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      inline-size: 100%;
+    }
+    :where(.pred-input, .pred-select, .pred-submit-btn, .pred-quick-chip, .pred-table-wrap):focus-visible {
+      outline: 2px solid #38bdf8;
+      outline-offset: 2px;
+    }
+    .pred-input:user-invalid {
+      border-color: #f43f5e;
+    }
+    .pred-select:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+    }
+    .pred-submit-btn {
+      appearance: none;
+      min-block-size: 35px;
+      padding: 6px 18px;
+      border-radius: 8px;
+      border: 0;
+      background: linear-gradient(135deg, #059669, #0284c7);
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 3px 14px rgba(16, 185, 129, 0.28);
+      transition: filter 0.14s ease, opacity 0.14s ease;
+    }
+    .pred-submit-btn:hover:not(:disabled) {
+      filter: brightness(1.09);
+    }
+    .pred-submit-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+    .pred-form-bottom {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 16px;
+      padding-block-start: 4px;
+      border-block-start: 1px dashed var(--border-subtle);
+    }
+    .pred-quick-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+    .pred-quick-chip {
+      appearance: none;
+      min-block-size: 26px;
+      padding: 2.5px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.12s ease, color 0.12s ease, background-color 0.12s ease;
+    }
+    .pred-quick-chip:hover,
+    .pred-quick-chip.active {
+      border-color: #10b981;
+      color: #10b981;
+      background: rgba(16, 185, 129, 0.12);
+    }
+    html[data-theme="light"] .pred-quick-chip.active {
+      color: #047857;
+      border-color: #059669;
+    }
+    .pred-checkbox-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.2px;
+      color: var(--text-secondary);
+    }
+    .pred-checkbox-wrap input[type="checkbox"] {
+      accent-color: #10b981;
+      inline-size: 14px;
+      block-size: 14px;
+    }
+
+    /* Native <progress> custom styling */
+    .predict-progress-wrap {
+      margin: 0 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 7px 14px;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid rgba(16, 185, 129, 0.36);
+    }
+    .predict-progress-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    progress.kronos-progress {
+      appearance: none;
+      border: 0 solid;
+      overflow: clip;
+      inline-size: 100%;
+      block-size: 8px;
+      border-radius: 999px;
+      background: var(--bg-canvas);
+    }
+    progress.kronos-progress::-webkit-progress-bar {
+      background: transparent;
+    }
+    progress.kronos-progress::-webkit-progress-value {
+      background: linear-gradient(90deg, #10b981, #0284c7);
+      border-radius: 999px;
+      transition: inline-size 0.25s ease;
+    }
+    progress.kronos-progress::-moz-progress-bar {
+      background: linear-gradient(90deg, #10b981, #0284c7);
+      border-radius: 999px;
+      transition: inline-size 0.25s ease;
+    }
+
+    .predict-error-banner {
+      margin: 0 8px;
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1px solid #f43f5e;
+      background: rgba(244, 63, 94, 0.12);
+      color: #fb7185;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    /* ── 6-Card Dual-Engine KPI Ribbon ── */
+    .pred-kpi-ribbon {
+      margin: 0 8px;
+      display: grid;
+      grid-template-columns: 1.25fr 1.15fr 0.92fr 1.08fr 0.95fr 0.92fr;
+      gap: 8px;
+    }
+    @media (max-width: 1750px) {
+      .pred-kpi-ribbon {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 900px) {
+      .pred-kpi-ribbon {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    .pred-kpi-card {
+      padding: 9px 12px;
+      border-radius: 9px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+      min-inline-size: 0;
+    }
+    .pred-kpi-card.primary-signal-card {
+      border-color: rgba(16, 185, 129, 0.55);
+      background: linear-gradient(160deg, rgba(16, 185, 129, 0.10), var(--bg-surface) 58%);
+    }
+    .pred-kpi-card.parallel-signal-card {
+      border-color: rgba(56, 189, 248, 0.45);
+      background: linear-gradient(160deg, rgba(56, 189, 248, 0.08), var(--bg-surface) 58%);
+    }
+    .pred-kpi-label {
+      font-size: 11.6px;
+      font-weight: 800;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .signal-tier-pill {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+    .signal-tier-pill.primary {
+      background: #059669;
+      color: #ffffff;
+    }
+    .signal-tier-pill.parallel {
+      background: rgba(2, 132, 199, 0.22);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+    html[data-theme="light"] .signal-tier-pill.parallel {
+      color: #0369a1;
+      background: rgba(2, 132, 199, 0.12);
+    }
+    .pred-kpi-main {
+      font-size: clamp(15px, 1.02vw, 19.5px);
+      font-weight: 800;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .pred-kpi-sub {
+      font-size: 11.4px;
+      color: var(--text-secondary);
+      line-height: 1.35;
+    }
+    .prob-meter {
+      inline-size: 100%;
+      block-size: 6px;
+      border-radius: 999px;
+      background: var(--bg-canvas);
+      overflow: clip;
+    }
+    .prob-meter-fill {
+      block-size: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0284c7, #38bdf8);
+    }
+    .prob-meter-fill.kr {
+      background: linear-gradient(90deg, #10b981, #34d399);
+    }
+
+    /* ── Full-Viewport 4K 3-Column Analytical Stage ── */
+    .predict-stage-grid {
+      margin: 0 8px;
+      flex: 1 1 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1.52fr) minmax(0, 1.06fr) minmax(430px, 0.94fr);
+      gap: 8px;
+      align-items: stretch;
+    }
+    @media (max-width: 1950px) {
+      .predict-stage-grid {
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      }
+      .predict-right-col {
+        grid-column: 1 / -1;
+      }
+    }
+    @media (max-width: 1280px) {
+      .predict-stage-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .predict-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-inline-size: 0;
+    }
+    .pred-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 10px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-inline-size: 0;
+    }
+    .pred-card.hero-card {
+      border-color: rgba(16, 185, 129, 0.42);
+      flex: 1 1 auto;
+    }
+    .pred-card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 12px;
+      padding-block-end: 6px;
+      border-block-end: 1px solid var(--border-subtle);
+    }
+    .pred-card-head h2,
+    .pred-card-head h3 {
+      margin: 0;
+      font-size: 14.2px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .pred-chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 11.6px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .lg-dot {
+      display: inline-block;
+      inline-size: 9px;
+      block-size: 9px;
+      border-radius: 50%;
+      margin-inline-end: 4px;
+    }
+
+    .forecast-hero-canvas-wrap {
+      position: relative;
+      inline-size: 100%;
+      flex: 1 1 470px;
+      min-block-size: 450px;
+      border-radius: 8px;
+      overflow: clip;
+      border: 1px solid var(--border-subtle);
+      cursor: crosshair;
+    }
+    .oos-mid-canvas-wrap {
+      position: relative;
+      inline-size: 100%;
+      block-size: 200px;
+      border-radius: 8px;
+      overflow: clip;
+      border: 1px solid var(--border-subtle);
+      cursor: crosshair;
+    }
+    .cum-mid-canvas-wrap {
+      position: relative;
+      inline-size: 100%;
+      block-size: 225px;
+      border-radius: 8px;
+      overflow: clip;
+      border: 1px solid var(--border-subtle);
+      cursor: crosshair;
+    }
+    .forecast-hero-canvas-wrap canvas,
+    .oos-mid-canvas-wrap canvas,
+    .cum-mid-canvas-wrap canvas {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+    }
+    .canvas-readout-bar {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 12px;
+      min-block-size: 19px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+    }
+
+    /* Responsive Accessible Tables */
+    .pred-table-wrap {
+      overflow-x: auto;
+      max-inline-size: 100%;
+      container-type: inline-size;
+    }
+    .pred-data-table {
+      inline-size: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 12.3px;
+    }
+    .pred-data-table th,
+    .pred-data-table td {
+      padding: 5.5px 7.5px;
+      border-block-end: 1px solid var(--border-subtle);
+      text-align: start;
+      white-space: nowrap;
+    }
+    .pred-data-table thead th {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 1;
+      color: var(--text-muted);
+      font-weight: 700;
+      background: var(--bg-elevated);
+    }
+    .row-primary-highlight td {
+      background: rgba(16, 185, 129, 0.11);
+    }
+    .row-parallel-highlight td {
+      background: rgba(56, 189, 248, 0.08);
+    }
+    .ablation-tag {
+      display: inline-block;
+      padding: 1px 6px;
+      margin-inline-end: 5px;
+      border-radius: 4px;
+      font-size: 10.6px;
+      font-weight: 800;
+    }
+    .ablation-tag.primary {
+      background: #059669;
+      color: #fff;
+    }
+    .ablation-tag.hybrid {
+      background: #0284c7;
+      color: #fff;
+    }
+    .ablation-tag.base {
+      background: var(--bg-canvas);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+    }
+    .ablation-win {
+      color: #10b981;
+      font-weight: 800;
+    }
+    html[data-theme="light"] .ablation-win {
+      color: #059669;
+    }
+
+    /* Right Column: Chinese Diagnosis, All 14 Kronos Factors & Filterable Feature Importance */
+    .diag-list {
+      margin: 0;
+      padding-inline-start: 18px;
+      font-size: 13.6px;
+      line-height: 1.62;
+      color: var(--text-secondary);
+    }
+    .diag-list li {
+      margin-block-end: 7px;
+    }
+    .diag-list strong {
+      color: var(--text-primary);
+    }
+
+    .kr-factors-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .kr-factor-chip {
+      padding: 6px 8px;
+      border-radius: 7px;
+      background: var(--bg-elevated);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .kr-factor-chip span {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .kr-factor-chip strong {
+      font-size: 13.2px;
+    }
+
+    .fi-scroll-box {
+      max-block-size: 380px;
+      overflow-y: auto;
+      padding-inline-end: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .fi-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .fi-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.4px;
+    }
+    .fi-name {
+      flex: 1 1 auto;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+    .fi-badge {
+      padding: 0.5px 5px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .fi-badge.kr {
+      color: #d1fae5;
+      background: #047857;
+    }
+    .fi-badge.tr {
+      color: #e0f2fe;
+      background: #0369a1;
+    }
+    .fi-bar-track {
+      inline-size: 100%;
+      block-size: 6px;
+      border-radius: 999px;
+      background: var(--bg-canvas);
+      overflow: clip;
+    }
+    .fi-bar-fill {
+      block-size: 100%;
+      border-radius: 999px;
+    }
+    .fi-bar-fill.kr {
+      background: linear-gradient(90deg, #059669, #34d399);
+    }
+    .fi-bar-fill.tr {
+      background: linear-gradient(90deg, #0284c7, #38bdf8);
+    }
+  </style>
+</head>
+<body class="predict-terminal-body">
+  <div class="predict-shell">
+    <!-- 顶部全局导航栏 -->
+    <header class="topbar">
+      <div class="brand-group">
+        <nav class="terminal-nav" aria-label="研究终端切换">
+          <a href="/" class="nav-pill">⌂ 首页</a>
+          <a href="/cnstock" class="nav-pill">A股终端</a>
+          <a href="/crypto" class="nav-pill">加密货币终端</a>
+          <a href="/predict" class="nav-pill active" aria-current="page">AI价格预测</a>
+        </nav>
+        <div class="brand-titles">
+          <h1 id="predictPageTitle">Kronos-base (EMA2主信号) × LightGBM 双引擎预测终端</h1>
+          <span class="principle-badge">
+            ★ 主推荐：Kronos-base + EMA2 非对称三态低换手 · 并列对照：LightGBM 融合树 · 严格无未来 T+1 回测
+          </span>
+        </div>
+      </div>
+
+      <div class="toolbar-controls">
+        <a
+          href="http://192.168.1.69:7070/api/docs"
+          target="_blank"
+          rel="noopener"
+          class="kronos-srv-pill"
+          id="kronosServerBadge"
+        >
+          正在连接 Kronos 服务...
+        </a>
+        <a href="/cnstock" class="action-btn" id="resOpenTerminalLink" style="text-decoration:none">
+          在指标终端查看该标的 →
+        </a>
+        <button type="button" class="action-btn" id="themeToggleBtn">亮色主题</button>
+      </div>
+    </header>
+
+    <!-- 预测参数与快捷标的控制台 -->
+    <section class="predict-control-deck">
+      <form id="kronosPredictForm" action="/api/kronos/predict" method="POST" aria-labelledby="predictPageTitle">
+        <div class="predict-form-grid">
+          <fieldset class="pred-fieldset">
+            <legend>目标市场</legend>
+            <div class="pred-radio-group">
+              <label class="pred-radio-item" for="predMktCn">
+                <input type="radio" id="predMktCn" name="pred_market" value="cnstock" checked>
+                <span>沪深 A 股</span>
+              </label>
+              <label class="pred-radio-item" for="predMktCc">
+                <input type="radio" id="predMktCc" name="pred_market" value="crypto">
+                <span>加密货币</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="pred-field">
+            <label for="predSymbolInput">标的代码 / 交易对 <span aria-hidden="true">*</span></label>
+            <input
+              type="text"
+              id="predSymbolInput"
+              name="symbol"
+              class="pred-input code-mono"
+              list="predSymbolDatalist"
+              value="002594"
+              required
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              aria-describedby="predSymbolHelp"
+            >
+            <datalist id="predSymbolDatalist"></datalist>
+          </div>
+
+          <div class="pred-field">
+            <label for="predTimeframeSelect">K 线周期</label>
+            <select id="predTimeframeSelect" name="timeframe" class="pred-select" disabled>
+              <option value="1d" selected>1D 日线</option>
+              <option value="4h">4H 四小时</option>
+              <option value="1h">1H 一小时</option>
+            </select>
+          </div>
+
+          <div class="pred-field">
+            <label for="predHorizonSelect">预测步长 (H)</label>
+            <select id="predHorizonSelect" name="horizon" class="pred-select">
+              <option value="3">未来 3 根 K 线</option>
+              <option value="5" selected>未来 5 根 K 线 (推荐)</option>
+              <option value="8">未来 8 根 K 线</option>
+              <option value="10">未来 10 根 K 线</option>
+            </select>
+          </div>
+
+          <div class="pred-field">
+            <label for="predWindowSelect">滚动特征与回测窗口</label>
+            <select id="predWindowSelect" name="window_bars" class="pred-select">
+              <option value="200" selected>200 根 (含90日T+1回测 · 推荐)</option>
+              <option value="140">140 根 (均衡 ~65日回测)</option>
+              <option value="95">95 根 (快速预览)</option>
+            </select>
+          </div>
+
+          <div class="pred-field">
+            <label for="predModelSelect">Kronos 基座模型</label>
+            <select id="predModelSelect" name="model_key" class="pred-select">
+              <option value="kronos-base" selected>kronos-base (102.3M 主推荐)</option>
+              <option value="auto">跟随服务端已加载模型</option>
+              <option value="kronos-small">kronos-small (24.7M 轻量)</option>
+              <option value="kronos-mini">kronos-mini (4.1M 极速)</option>
+            </select>
+          </div>
+
+          <div class="pred-field">
+            <label for="predSampleSelect">采样路径平均</label>
+            <select id="predSampleSelect" name="sample_count" class="pred-select">
+              <option value="1">1 条路径</option>
+              <option value="2" selected>2 条均值 (推荐)</option>
+              <option value="3">3 条均值 (稳健)</option>
+              <option value="5">5 条均值 (低方差)</option>
+            </select>
+          </div>
+
+          <button type="submit" class="pred-submit-btn" id="runPredictBtn">
+            ⚡ 运行双引擎预测 &amp; 回测
+          </button>
+        </div>
+
+        <div class="pred-form-bottom">
+          <div class="pred-quick-bar">
+            <span class="txt-muted" style="font-size:12px;font-weight:700">快捷持仓标的：</span>
+            <div id="predQuickChips" style="display:flex;flex-wrap:wrap;gap:5px"></div>
+            <small id="predSymbolHelp" class="txt-muted" style="font-size:11.5px;margin-inline-start:6px">
+              点击标签可直接启动双引擎预测，或输入全库任意 6 位沪深代码 / 加密交易对
+            </small>
+          </div>
+
+          <div class="pred-checkbox-wrap">
+            <input type="checkbox" id="predForceReextract" name="force_reextract" value="1">
+            <label for="predForceReextract">强制重调 Kronos 提取特征（跳过本地历史缓存）</label>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- 实时任务进度条 -->
+    <div class="predict-progress-wrap" id="predictProgressWrap" hidden>
+      <div class="predict-progress-meta">
+        <span id="predictStatusText">准备中...</span>
+        <span class="code-mono" id="predictProgressPct">0%</span>
+      </div>
+      <progress id="predictProgressBar" class="kronos-progress" max="100" value="0" aria-labelledby="predictStatusText"></progress>
+    </div>
+
+    <div class="predict-error-banner" id="predictErrorBanner" role="alert" hidden></div>
+
+    <!-- 6 大双核预测与 T+1 回测 KPI 横向看板 -->
+    <section class="pred-kpi-ribbon" id="predKpiRibbon">
+      <div class="pred-kpi-card primary-signal-card">
+        <span class="pred-kpi-label">
+          <span>Kronos + EMA2 非对称三态</span>
+          <span class="signal-tier-pill primary">★ 主推荐信号</span>
+        </span>
+        <div class="pred-kpi-main" id="kpiPrimaryAction">--</div>
+        <span class="pred-kpi-sub" id="kpiPrimarySub">≥+0.50% 看多建仓 ｜ ≤-0.80% 看空清仓</span>
+      </div>
+
+      <div class="pred-kpi-card parallel-signal-card">
+        <span class="pred-kpi-label">
+          <span>Kronos + LightGBM 融合校准</span>
+          <span class="signal-tier-pill parallel">并列对照信号</span>
+        </span>
+        <div class="pred-kpi-main" id="kpiHybridTarget">--</div>
+        <span class="pred-kpi-sub" id="kpiHybridSub">等待运行预测...</span>
+        <div class="prob-meter"><div class="prob-meter-fill" id="kpiBullProbBar" style="inline-size:50%"></div></div>
+      </div>
+
+      <div class="pred-kpi-card">
+        <span class="pred-kpi-label"><span>分位数树 P15 ~ P85 置信波动带</span></span>
+        <div class="pred-kpi-main" id="kpiQuantileRange" style="font-size:16.5px">--</div>
+        <span class="pred-kpi-sub" id="kpiQuantileSub">70% 概率价格扇区</span>
+      </div>
+
+      <div class="pred-kpi-card">
+        <span class="pred-kpi-label"><span id="kpiSimDaysLabel">T+1 扣费模拟净收益对比</span></span>
+        <div class="pred-kpi-main" id="kpiSimNetCompare" style="font-size:15.5px">--</div>
+        <span class="pred-kpi-sub" id="kpiSimNetSub">次日开盘成交 · 含佣金滑点印花税</span>
+      </div>
+
+      <div class="pred-kpi-card">
+        <span class="pred-kpi-label"><span>T+1 模拟最大回撤 &amp; 夏普</span></span>
+        <div class="pred-kpi-main" id="kpiSimRiskCompare" style="font-size:15.5px">--</div>
+        <span class="pred-kpi-sub" id="kpiSimRiskSub">风控压缩对比一直持有基准</span>
+      </div>
+
+      <div class="pred-kpi-card">
+        <span class="pred-kpi-label"><span>样本外方向胜率 &amp; Rank IC</span></span>
+        <div class="pred-kpi-main" id="kpiOosRankIc" style="font-size:15.5px">--</div>
+        <span class="pred-kpi-sub" id="kpiOosMaeSub">严格 H 期标签隔离回测</span>
+      </div>
+    </section>
+
+    <!-- 4K 全屏三列深度分析舞台 -->
+    <main class="predict-stage-grid">
+      <!-- ==================== 左列：主舞台三轨 K 线预测图 & 逐根预测矩阵 ==================== -->
+      <div class="predict-col">
+        <section class="pred-card hero-card">
+          <div class="pred-card-head">
+            <div>
+              <h2 id="resTargetHeading">
+                <span class="cat-dot dir" style="background:#10b981;box-shadow:0 0 8px #10b981"></span>
+                <span>1. 历史 K 线与双引擎未来多步预测主舞台</span>
+              </h2>
+              <span class="txt-muted" style="font-size:11.8px" id="resModelSubInfo">★ 主推荐 Kronos+EMA2 平滑轨迹 vs 并列 LightGBM 融合校准路径 + P15~P85 扇区</span>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+              <div class="seg-group" role="group" aria-label="历史K线展示根数">
+                <button type="button" class="seg-btn" data-hist-bars="45" aria-pressed="false">近 45 根</button>
+                <button type="button" class="seg-btn active" data-hist-bars="85" aria-pressed="true">近 85 根</button>
+                <button type="button" class="seg-btn" data-hist-bars="130" aria-pressed="false">近 130 根</button>
+              </div>
+              <button type="button" class="action-btn active" id="togglePredBbBtn" aria-pressed="true" style="font-size:11.5px;padding:3px 9px">BB20 布林带</button>
+              <button type="button" class="action-btn active" id="togglePredKronosCandlesBtn" aria-pressed="true" style="font-size:11.5px;padding:3px 9px">Kronos 预测蜡烛</button>
+              <button type="button" class="action-btn active" id="togglePredFanBtn" aria-pressed="true" style="font-size:11.5px;padding:3px 9px">P15~P85 扇区</button>
+            </div>
+          </div>
+
+          <div class="pred-chart-legend">
+            <span><i class="lg-dot" style="background:#10b981"></i><strong>★ 主推荐 Kronos+EMA2 平滑路径</strong></span>
+            <span><i class="lg-dot" style="background:#38bdf8"></i>并列 Kronos+LightGBM 融合路径</span>
+            <span><i class="lg-dot" style="background:#c084fc"></i>Kronos 当期直出 K 线 &amp; 虚线</span>
+            <span><i class="lg-dot" style="background:rgba(56,189,248,0.45)"></i>P15~P85 置信扇区</span>
+            <span><i class="lg-dot" style="background:#3b82f6"></i>SMA20</span>
+            <span><i class="lg-dot" style="background:#f59e0b"></i>SMA50</span>
+          </div>
+
+          <div class="canvas-readout-bar" id="forecastCanvasReadout">移动鼠标至主图可逐根检视历史 OHLC 与双引擎未来预测明细</div>
+
+          <div class="forecast-hero-canvas-wrap">
+            <canvas id="kronosForecastCanvas" role="img" aria-label="历史K线与未来多步双引擎价格预测图"></canvas>
+          </div>
+        </section>
+
+        <section class="pred-card">
+          <div class="pred-card-head">
+            <h2 id="futureTableTitle">2. 未来逐根 K 线双引擎预测全明细表 (Step +1 → +H)</h2>
+            <span class="txt-muted" style="font-size:11.5px">*仅供多因子量化研究参考，不构成自动交易指令</span>
+          </div>
+          <div class="pred-table-wrap" tabindex="0" role="region" aria-labelledby="futureTableTitle">
+            <table class="pred-data-table">
+              <caption class="visually-hidden">未来逐根 K 线 Kronos+EMA2 主信号与 LightGBM 融合预测明细</caption>
+              <thead>
+                <tr>
+                  <th scope="col">步长</th>
+                  <th scope="col">预测时间点</th>
+                  <th scope="col">Kronos 直出 O / H / L</th>
+                  <th scope="col">实体比</th>
+                  <th scope="col">Kronos 当期直出 (涨幅)</th>
+                  <th scope="col">★ 主推荐 EMA2 收盘 (涨幅)</th>
+                  <th scope="col">并列 LightGBM 融合 (涨幅)</th>
+                  <th scope="col">P15 支撑 ~ P85 阻力</th>
+                </tr>
+              </thead>
+              <tbody id="futureStepsTbody">
+                <tr><td colspan="8" class="empty-cell">正在运行或等待提交预测任务...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- ==================== 中列：实盘级 T+1 扣费净值模拟 & 严格隔离样本外消融 ==================== -->
+      <div class="predict-col">
+        <section class="pred-card">
+          <div class="pred-card-head">
+            <div>
+              <h2 id="simTableTitle">3. 实盘级 T+1 次日开盘扣费择时收益对比</h2>
+              <span class="txt-muted" style="font-size:11.6px" id="strategySimSubTitle">T 日收盘出信号 → T+1 开盘撮合（含佣金+滑点+印花税与涨跌停约束）</span>
+            </div>
+          </div>
+          <div class="pred-table-wrap" tabindex="0" role="region" aria-labelledby="simTableTitle">
+            <table class="pred-data-table">
+              <caption class="visually-hidden">样本外 T+1 扣费模拟交易策略与一直持有基准绩效对比</caption>
+              <thead>
+                <tr>
+                  <th scope="col">策略 / 基准方案</th>
+                  <th scope="col">净收益率</th>
+                  <th scope="col">超额(vs持有)</th>
+                  <th scope="col">最大回撤</th>
+                  <th scope="col">夏普</th>
+                  <th scope="col">持仓率</th>
+                  <th scope="col">调仓</th>
+                </tr>
+              </thead>
+              <tbody id="strategySimTbody">
+                <tr><td colspan="7" class="empty-cell">等待 T+1 模拟择时回测...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="pred-card" style="flex:1 1 auto">
+          <div class="pred-card-head">
+            <h2>4. T+1 扣费模拟累计净值曲线 (绿底为主推荐持仓区间)</h2>
+            <div class="pred-chart-legend">
+              <span><i class="lg-dot" style="background:#10b981"></i><strong>★ Kronos+EMA2非对称</strong></span>
+              <span><i class="lg-dot" style="background:#38bdf8"></i>并列 LGBM融合三态</span>
+              <span><i class="lg-dot" style="background:#c084fc"></i>原版Kronos三态</span>
+              <span><i class="lg-dot" style="background:#f59e0b"></i>一直持有基准</span>
+            </div>
+          </div>
+          <div class="canvas-readout-bar" id="cumCanvasReadout">悬停检视每日扣费累计净值与主推荐信号持仓状态</div>
+          <div class="cum-mid-canvas-wrap" style="flex:1 1 215px">
+            <canvas id="kronosCumCanvas" role="img" aria-label="T+1 扣费模拟策略与一直持有基准累计净值对比曲线"></canvas>
+          </div>
+        </section>
+
+        <section class="pred-card">
+          <div class="pred-card-head">
+            <div>
+              <h2 id="ablationTableTitle">5. 预测层样本外滚动精度对比 (严格 H 期隔离)</h2>
+              <span class="txt-muted" style="font-size:11.6px" id="ablationSubTitle">评估未来 H 根真实到期涨跌的方向命中率与 Rank IC</span>
+            </div>
+          </div>
+          <div class="pred-table-wrap" tabindex="0" role="region" aria-labelledby="ablationTableTitle">
+            <table class="pred-data-table">
+              <caption class="visually-hidden">各模型未来 H 期涨幅预测的样本外方向胜率、MAE、RMSE 与 Rank IC</caption>
+              <thead>
+                <tr>
+                  <th scope="col">预测信号源</th>
+                  <th scope="col">方向胜率</th>
+                  <th scope="col">MAE</th>
+                  <th scope="col">RMSE</th>
+                  <th scope="col">IC</th>
+                  <th scope="col">Rank IC</th>
+                </tr>
+              </thead>
+              <tbody id="ablationTbody">
+                <tr><td colspan="6" class="empty-cell">等待样本外精度评估...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="canvas-readout-bar" id="oosCanvasReadout">悬停查看每期样本外预测值与真实到期收益对照</div>
+          <div class="oos-mid-canvas-wrap">
+            <canvas id="kronosOosCanvas" role="img" aria-label="样本外未来 H 期真实涨跌与各模型预测收益率跟踪曲线"></canvas>
+          </div>
+        </section>
+      </div>
+
+      <!-- ==================== 右列：双引擎中文诊断 + 14项Kronos形态因子 + LightGBM因子重要性 ==================== -->
+      <aside class="predict-col predict-right-col" aria-label="量化诊断与特征重要性解读">
+        <section class="pred-card">
+          <div class="pred-card-head">
+            <h2>6. 双引擎量化信号诊断与牛熊稳健性解读</h2>
+          </div>
+          <ul class="diag-list" id="diagnosisList">
+            <li>等待模型推理与 T+1 模拟回测完成后生成双引擎诊断解读...</li>
+          </ul>
+        </section>
+
+        <section class="pred-card">
+          <div class="pred-card-head">
+            <h2>7. 当期 Kronos 提取的 14 项未来 K 线形态因子</h2>
+            <span class="sub-pill">涨幅 · 波动率 · 实体影线比</span>
+          </div>
+          <div class="kr-factors-grid" id="kronosLiveFactorsGrid"></div>
+        </section>
+
+        <section class="pred-card" style="flex:1 1 auto">
+          <div class="pred-card-head">
+            <h2>8. 并列树模型 LightGBM 特征分裂增益 (Gain %)</h2>
+            <div class="seg-group" role="group" aria-label="特征分组筛选">
+              <button type="button" class="seg-btn active" data-fi-filter="all" aria-pressed="true">全部</button>
+              <button type="button" class="seg-btn" data-fi-filter="kronos" aria-pressed="false">Kronos因子</button>
+              <button type="button" class="seg-btn" data-fi-filter="traditional" aria-pressed="false">传统量价</button>
+            </div>
+          </div>
+          <div class="fi-scroll-box" id="featureImportanceList"></div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script src="/static/predict_app.js?v=9" defer></script>
+</body>
+</html>
